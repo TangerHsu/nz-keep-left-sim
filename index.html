@@ -251,22 +251,31 @@
       pointer-events: none;
       position: absolute;
       top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 6px 14px;
-      border-radius: 999px;
+      left: 10px;
+      z-index: 6;
+      padding: 6px 12px;
+      border-radius: 12px;
       font-size: 12px;
       font-weight: 800;
       background: var(--card);
       border: 2px solid var(--border);
       color: var(--foreground);
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-      white-space: nowrap;
-      max-width: 92%;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      max-width: calc(100% - 118px);
+      line-height: 1.35;
       opacity: 0;
       transition: opacity 0.2s;
+    }
+    @media (min-width: 640px) {
+      .drive-toast {
+        left: 50%;
+        transform: translateX(-50%);
+        border-radius: 999px;
+        white-space: nowrap;
+        max-width: calc(100% - 260px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
     .stage-overlay {
       position: absolute;
@@ -592,12 +601,68 @@
     }
     .wheel-svg { width: 88px; height: 88px; }
 
+    /* Stage 2 Roundabout 3D Controls */
+    .rb-bar {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .rb-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 12px;
+    }
+    .rb-step {
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--background);
+      color: var(--muted-foreground);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .rb-step.done {
+      border-color: var(--success);
+      color: var(--success);
+    }
+    .rb-step.active {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .look-right-btn {
+      position: absolute;
+      left: 10px;
+      bottom: 54px;
+      z-index: 5;
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 183, 3, 0.85);
+      background: rgba(2, 32, 54, 0.82);
+      color: #FEF3C7;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+      touch-action: none;
+      white-space: nowrap;
+    }
+    .look-right-btn.pressed, .look-right-btn:active {
+      background: #FFB703;
+      color: #023047;
+      transform: scale(0.95);
+    }
+
     /* Responsive Desktop Enhancements */
     @media (min-width: 640px) {
       .app-shell { padding: 14px 18px 24px; gap: 12px; }
       .app-title { font-size: 21px; }
       .desktop-only { display: inline; }
-      #driveCanvas { height: 330px; }
+      #driveCanvas { height: 340px; }
       #interCanvas { height: 310px; }
       .cockpit-grid { gap: 10px; }
       .col-stalk { padding: 8px; gap: 8px; }
@@ -653,11 +718,17 @@
             <button onclick="resetStage()" type="button" class="btn-reset">↺ 重開</button>
           </div>
         </div>
+        <!-- Stage 2 Roundabout Mission Picker & Live Step Tracker -->
+        <div id="rbMissionBar" class="rb-bar hidden">
+          <div class="pills-wrap" id="rbMissionPills"></div>
+          <div class="rb-steps" id="rbSteps"></div>
+        </div>
       </div>
 
-      <!-- 2.5D Road Canvas -->
+      <!-- 2.5D / 3D Road Canvas -->
       <div class="stage-wrap">
         <canvas id="driveCanvas"></canvas>
+        <button id="btnLookRight" type="button" class="look-right-btn hidden">👀 轉頭看右邊 <span class="desktop-only mono">[E]</span></button>
         <div id="driveToast" class="drive-toast"></div>
         <div id="stageOverlay" class="stage-overlay hidden">
           <div class="overlay-card">
@@ -873,6 +944,7 @@
     function sfxGood() { playTone(587, 0.09, 'sine', 0.09); setTimeout(() => playTone(880, 0.14, 'sine', 0.09), 90); }
     function sfxWarn() { playTone(220, 0.16, 'square', 0.07); setTimeout(() => playTone(165, 0.2, 'square', 0.07), 150); }
     function sfxWin() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.14, 'sine', 0.09), i * 95)); }
+    function sfxHorn() { playTone(392, 0.32, 'sawtooth', 0.07); playTone(494, 0.32, 'sawtooth', 0.06); }
 
     function toggleSound() {
       soundOn = !soundOn;
@@ -979,14 +1051,12 @@
         hasOncoming: true, hasSheep: false, bridgeAt: null, roundaboutAt: null
       },
       {
-        id: 1, short: '2. 機場大圓環', speedLimit: 50, targetDist: 950,
-        title: 'Stage 2｜基督城圓環實戰（順時針・禮讓右側）',
-        hint: '開到圓環入口（450m）先減速觀察右側來車，右側清空時通過，並在出圓環前打「左方向燈」！',
-        events: [
-          { dist: 380, type: 'roundabout_yield', done: false, label: '接近圓環！減速至 25 km/h 以下並禮讓右側來車！' },
-          { dist: 660, type: 'signal', dir: 'left', done: false, label: '準備離開圓環！請用「右撥桿」打左方向燈 [I]！' }
-        ],
-        hasOncoming: true, hasSheep: false, bridgeAt: null, roundaboutAt: 470
+        id: 1, short: '2. 機場大圓環', speedLimit: 50, targetDist: 100,
+        title: 'Stage 2｜基督城機場圓環 3D 實戰（順時針・禮讓右側）',
+        hint: '白虛線前煞停看右邊，等右側來車通過後順時針切入（圓島維持在右手邊），離開前打左燈！',
+        events: [],
+        isRoundabout3D: true,
+        hasOncoming: false, hasSheep: false, bridgeAt: null, roundaboutAt: null
       },
       {
         id: 2, short: '3. SH1 奧瑪魯', speedLimit: 100, targetDist: 1400,
@@ -1019,9 +1089,26 @@
       }
     ];
 
+    const RB_MISSIONS = [
+      {
+        id: 0, label: '⬆️ 直行（第 2 出口）', exitNum: 2, entrySig: null,
+        hint: '【直行第2出口】進環免打燈 → 白虛線前停讓右側來車 → 順時針過第1出口後「打左燈 [I]」→ 駛入前方第2出口左側車道！'
+      },
+      {
+        id: 1, label: '➡️ 右轉（第 3 出口）', exitNum: 3, entrySig: 'right',
+        hint: '【右轉第3出口】進環前先「打右燈 [O]」→ 讓右側來車 → 順時針繞過第1、第2出口 → 過第2出口後「換打左燈 [I]」→ 切進右側第3出口！'
+      },
+      {
+        id: 2, label: '⬅️ 左轉（第 1 出口）', exitNum: 1, entrySig: 'left',
+        hint: '【左轉第1出口】進環前先「打左燈 [I]」→ 讓右側來車 → 貼左順勢轉入左側第1出口的左側車道！'
+      }
+    ];
+    let curRbMissionIdx = 0;
+    let rb = null;
+
     let curStageIdx = 0;
     let sim = {};
-    const keys = { left: false, right: false, gas: false, brake: false };
+    const keys = { left: false, right: false, gas: false, brake: false, lookRight: false };
     let driveCanvas, dctx;
     let lastTime = 0;
     let signalBlinkTimer = 0;
@@ -1036,6 +1123,36 @@
       toastTimeout = setTimeout(() => { el.style.opacity = '0'; }, 2400);
     }
 
+    function setRbMission(idx) {
+      curRbMissionIdx = idx;
+      if (curStageIdx === 1) initStage(1);
+    }
+
+    function renderRbMissionBar() {
+      const bar = document.getElementById('rbMissionBar');
+      const lookBtn = document.getElementById('btnLookRight');
+      const isRb = !!STAGES[curStageIdx].isRoundabout3D;
+      bar.classList.toggle('hidden', !isRb);
+      lookBtn.classList.toggle('hidden', !isRb);
+      if (!isRb || !rb) return;
+
+      document.getElementById('rbMissionPills').innerHTML = RB_MISSIONS.map((m, i) => `
+        <button type="button" onclick="setRbMission(${i})"
+          class="pill-btn ${i === curRbMissionIdx ? 'active' : ''}">${m.label}</button>
+      `).join('');
+
+      const m = RB_MISSIONS[curRbMissionIdx];
+      const steps = [
+        { txt: m.entrySig === 'right' ? '① 進環打右燈' : m.entrySig === 'left' ? '① 進環打左燈' : '① 進環免打燈', ok: rb.entrySigOk },
+        { txt: '② 讓右側來車', ok: rb.yieldedRight },
+        { txt: '③ 離環打左燈', ok: rb.exitSigOk },
+        { txt: `④ 出第${m.exitNum}口左道`, ok: rb.exitedClean }
+      ];
+      document.getElementById('rbSteps').innerHTML = steps.map(s => `
+        <span class="rb-step ${s.ok ? 'done' : ''}">${s.ok ? '✓ ' : ''}${s.txt}</span>
+      `).join('');
+    }
+
     function initStage(idx) {
       curStageIdx = idx;
       const st = STAGES[idx];
@@ -1043,16 +1160,16 @@
       sim = {
         running: true,
         dist: 0,
-        speed: 22,       // km/h
-        carX: -0.52,     // -1 = far left edge, -0.5 = center of LEFT lane (GOOD!), +0.5 = RIGHT lane (WRONG!)
+        speed: st.isRoundabout3D ? 18 : 22,
+        carX: -0.52,
         steerVel: 0,
         score: 100,
         wiperFails: 0,
         wrongLaneTimer: 0,
         overspeedCooldown: 0,
-        signal: null,    // 'left' | 'right' | null
+        signal: null,
         signalTimer: 0,
-        wiperAnim: 0,    // > 0 means wipers sweeping!
+        wiperAnim: 0,
         raining: false,
         rainDrops: [],
         oncomingCars: [
@@ -1066,11 +1183,17 @@
         curveTarget: 0,
         finishShown: false
       };
+      if (st.isRoundabout3D) {
+        initRoundabout3D();
+      } else {
+        rb = null;
+      }
       document.getElementById('stageOverlay').classList.add('hidden');
       document.getElementById('missionTitle').textContent = st.title;
-      document.getElementById('missionHint').textContent = st.hint;
+      document.getElementById('missionHint').textContent = st.isRoundabout3D ? RB_MISSIONS[curRbMissionIdx].hint : st.hint;
       document.getElementById('hudLimit').textContent = st.speedLimit;
       renderStagePills();
+      renderRbMissionBar();
       updateDriveHUD();
     }
 
@@ -1088,8 +1211,11 @@
     function setSignal(dir) {
       if (activeMode !== 'drive' || !sim.running) return;
       sim.signal = (sim.signal === dir) ? null : dir;
-      sim.signalTimer = 4.5;
+      sim.signalTimer = STAGES[curStageIdx].isRoundabout3D ? 10.0 : 4.5;
       sfxTick();
+      if (STAGES[curStageIdx].isRoundabout3D && rb) {
+        onRoundaboutSignal(sim.signal);
+      }
       updateDriveHUD();
       checkSignalEvents(dir);
     }
@@ -1141,11 +1267,16 @@
       document.getElementById('hudScore').textContent = Math.round(sim.score);
       document.getElementById('hudWiperFails').textContent = sim.wiperFails;
       document.getElementById('hudSpeed').textContent = Math.round(sim.speed);
-      const pct = Math.min(100, Math.round((sim.dist / st.targetDist) * 100));
+      const pct = st.isRoundabout3D && rb
+        ? Math.min(100, Math.round(rb.progressPct))
+        : Math.min(100, Math.round((sim.dist / st.targetDist) * 100));
       document.getElementById('missionProgress').textContent = pct + '%';
 
       const laneEl = document.getElementById('hudLaneStatus');
-      if (sim.carX <= -0.06 && sim.carX >= -0.96) {
+      if (st.isRoundabout3D && rb) {
+        laneEl.textContent = rb.statusLabel;
+        laneEl.style.color = rb.statusColor;
+      } else if (sim.carX <= -0.06 && sim.carX >= -0.96) {
         laneEl.textContent = '靠左車道 ✅';
         laneEl.style.color = 'var(--success)';
       } else if (sim.carX > -0.06) {
@@ -1192,9 +1323,873 @@
       dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
+    // =========================================================================
+    // STAGE 2: TRUE 3D PERSPECTIVE ROUNDABOUT ENGINE (NZ CLOCKWISE GIVE-WAY)
+    // =========================================================================
+    const RB_IN = 10.5;     // Central island outer radius (meters)
+    const RB_OUT = 19.2;    // Circulatory roadway outer radius
+    const RB_LANE = 14.8;   // Ideal circulating lane center radius
+    const RB_ARM_W = 4.4;   // Half-width of each 2-lane arm (4.4m per lane)
+    const RB_ARM_END = 56;  // Length of approach/exit arms
+
+    function initRoundabout3D() {
+      const m = RB_MISSIONS[curRbMissionIdx];
+      rb = {
+        x: -2.2,
+        y: -35.5,
+        h: 0,               // 0 = North (+y), +PI/2 = East, PI = South, -PI/2 = West
+        steer: 0,           // wheel angle (-0.65..+0.65)
+        lookAngle: 0,       // driver head glance right (rad)
+        enteredRing: false,
+        entryChecked: false,
+        entrySigOk: m.entrySig === null,
+        yieldedRight: false,
+        waitedAtLine: 0,
+        exitSigOk: false,
+        exitedClean: false,
+        rightDangerNow: false,
+        cwProgress: 0,      // radians progressed clockwise from South entry (PI)
+        lastTheta: Math.PI,
+        ccwAccum: 0,
+        curbCooldown: 0,
+        hornCooldown: 0,
+        progressPct: 5,
+        statusLabel: '接近圓環・準備看右邊',
+        statusColor: 'var(--primary)',
+        // 3 AI cars circulating clockwise with natural gap!
+        // theta: 0=N, PI/2=E, PI=S, 3PI/2=W (increasing = clockwise)
+        aiCars: [
+          { theta: 0.34 * Math.PI, omega: 0.43, r: 14.5, color: '#EF4444', body: 'car' },
+          { theta: 0.66 * Math.PI, omega: 0.43, r: 14.5, color: '#F8FAFC', body: 'camper' },
+          { theta: 1.46 * Math.PI, omega: 0.43, r: 14.5, color: '#3B82F6', body: 'suv' }
+        ]
+      };
+    }
+
+    function onRoundaboutSignal(sig) {
+      if (!rb) return;
+      const m = RB_MISSIONS[curRbMissionIdx];
+      if (!rb.enteredRing) {
+        if (m.entrySig === null) {
+          if (sig !== null) {
+            rb.entrySigOk = false;
+            showToast('ℹ️ 直行（第2出口）進圓環前不需打燈，過第1出口再打左燈即可！', 'info');
+          } else {
+            rb.entrySigOk = true;
+          }
+        } else if (sig === m.entrySig) {
+          rb.entrySigOk = true;
+          sfxGood();
+          showToast(`✅ 進圓環前已打${sig === 'left' ? '左' : '右'}方向燈！`, 'good');
+          if (m.exitNum === 1 && sig === 'left') rb.exitSigOk = true;
+        }
+      } else {
+        // Inside the ring: check exit left signal!
+        const minCw = m.exitNum === 1 ? 0.0 : m.exitNum === 2 ? 0.25 * Math.PI : 0.72 * Math.PI;
+        if (sig === 'left') {
+          if (rb.cwProgress >= minCw) {
+            rb.exitSigOk = true;
+            sfxGood();
+            showToast('✅ 出圓環前打左燈完成！準備切入目標出口左側車道！', 'good');
+          } else {
+            showToast('⏳ 還沒經過前一個出口喔！過了前一個出口再打左燈！', 'warn');
+          }
+        }
+      }
+      renderRbMissionBar();
+    }
+
+    function stepRoundabout3D(dt) {
+      if (!rb) return;
+      const m = RB_MISSIONS[curRbMissionIdx];
+
+      // 1. Speed physics (responsive throttle & crisp braking)
+      const inRing = Math.hypot(rb.x, rb.y) < RB_OUT + 1.5;
+      const maxSpd = inRing ? 40 : 58;
+      if (keys.gas) {
+        sim.speed = Math.min(maxSpd, sim.speed + 38 * dt);
+      } else if (keys.brake) {
+        sim.speed = Math.max(0, sim.speed - 68 * dt);
+      } else {
+        // Natural rolling resistance so car slows smoothly toward Give Way line
+        const drag = sim.speed > 14 ? 9.5 : 5.5;
+        sim.speed = Math.max(0, sim.speed - drag * dt);
+      }
+
+      // 2. Realistic steering with self-centering
+      const steerInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      if (steerInput !== 0) {
+        rb.steer = Math.max(-0.62, Math.min(0.62, rb.steer + steerInput * 2.4 * dt));
+      } else {
+        // Smooth self-centering proportional to speed
+        const centerRate = 2.6 + (sim.speed / 30) * 2.0;
+        if (Math.abs(rb.steer) < centerRate * dt) rb.steer = 0;
+        else rb.steer -= Math.sign(rb.steer) * centerRate * dt;
+      }
+
+      const vMps = sim.speed / 3.6;
+      if (vMps > 0.15) {
+        const turnRate = (vMps / 4.2) * Math.sin(rb.steer) * 1.55;
+        rb.h += turnRate * dt;
+      }
+
+      // Move car in world coordinates (0 = +y North, +PI/2 = +x East)
+      const vx = Math.sin(rb.h) * vMps;
+      const vy = Math.cos(rb.h) * vMps;
+      rb.x += vx * dt;
+      rb.y += vy * dt;
+
+      // 3. Advance circulating AI cars clockwise
+      rb.rightDangerNow = false;
+      rb.aiCars.forEach(ai => {
+        ai.theta = (ai.theta + ai.omega * dt) % (Math.PI * 2);
+        // Danger zone for South entry: 3:30 o'clock (0.58 PI) to 6:30 o'clock (1.08 PI)
+        if (ai.theta >= 0.56 * Math.PI && ai.theta <= 1.08 * Math.PI) {
+          rb.rightDangerNow = true;
+        }
+      });
+
+      // 4. Driver head glance right (manual hold [E] or auto-peek at Give Way line!)
+      const nearGiveWay = !rb.enteredRing && rb.y > -26.5 && rb.y < -17.5;
+      let targetLook = 0;
+      if (keys.lookRight) {
+        targetLook = 0.82; // +47 deg full head turn right!
+      } else if (nearGiveWay && sim.speed < 14) {
+        targetLook = 0.36; // gentle +21 deg automatic right-check when slowing at Give Way!
+      }
+      rb.lookAngle += (targetLook - rb.lookAngle) * Math.min(1, dt * 7.5);
+
+      // 5. Signal timer & wipers
+      if (sim.signal) {
+        sim.signalTimer -= dt;
+        signalBlinkTimer += dt;
+        if (signalBlinkTimer > 0.55) { signalBlinkTimer = 0; sfxTick(); }
+        if (sim.signalTimer <= 0) sim.signal = null;
+      }
+      if (sim.wiperAnim > 0) sim.wiperAnim = Math.max(0, sim.wiperAnim - dt * 1.15);
+      if (rb.curbCooldown > 0) rb.curbCooldown -= dt;
+      if (rb.hornCooldown > 0) rb.hornCooldown -= dt;
+
+      // 6. Central island curb collision & outer boundary clamping
+      const r = Math.hypot(rb.x, rb.y);
+      if (r < RB_IN + 1.05 && r > 0.01) {
+        // Push back onto road edge softly
+        const nx = rb.x / r, ny = rb.y / r;
+        rb.x = nx * (RB_IN + 1.08);
+        rb.y = ny * (RB_IN + 1.08);
+        sim.speed = Math.min(sim.speed, 10);
+        if (rb.curbCooldown <= 0) {
+          rb.curbCooldown = 1.6;
+          sim.score = Math.max(0, sim.score - 5);
+          sfxWarn();
+          showToast('⚠️ 擦到中央分隔島了！靠左一點順時針繞行！(-5)', 'warn');
+        }
+      }
+
+      // Keep car on road arms or ring (soft grass clamp)
+      const onArmX = Math.abs(rb.y) <= RB_ARM_W + 1.4 && Math.abs(rb.x) <= RB_ARM_END;
+      const onArmY = Math.abs(rb.x) <= RB_ARM_W + 1.4 && Math.abs(rb.y) <= RB_ARM_END;
+      const onRing = r <= RB_OUT + 1.4;
+      if (!onRing && !onArmX && !onArmY) {
+        sim.speed = Math.max(4, sim.speed * (1 - 2.2 * dt));
+        if (r > RB_OUT + 1.4 && Math.abs(rb.x) > RB_ARM_W + 1.4 && Math.abs(rb.y) > RB_ARM_W + 1.4) {
+          // Gently pull back toward nearest asphalt edge
+          const scale = (RB_OUT + 1.2) / r;
+          rb.x *= scale;
+          rb.y *= scale;
+          if (rb.curbCooldown <= 0) {
+            rb.curbCooldown = 1.6;
+            sfxWarn();
+            showToast('🌿 偏出外緣草地囉！方向盤拉回車道！', 'warn');
+          }
+        }
+      }
+
+      // 7. Give Way waiting & Entry check at South entrance (y = -19.2)
+      if (!rb.enteredRing) {
+        if (rb.y >= -24.5 && rb.y <= -18.8 && sim.speed < 9) {
+          rb.waitedAtLine += dt;
+          if (rb.rightDangerNow && rb.waitedAtLine > 0.35 && !rb.yieldedRight) {
+            rb.yieldedRight = true;
+            sfxGood();
+            showToast('✅ 停讓右側來車！等右側清空即可順時針切入！', 'good');
+            renderRbMissionBar();
+          }
+        }
+        // Prompt if approaching Give Way too fast with car on right
+        if (rb.y > -27 && rb.y < -20 && sim.speed > 26 && rb.rightDangerNow && rb.hornCooldown <= 0) {
+          rb.hornCooldown = 2.0;
+          showToast('⚠️ 右側圓環有車接近！快煞車 [S] 在白虛線前讓右！', 'warn');
+        }
+
+        // Crossed Give Way line into roundabout!
+        if (r < RB_OUT - 0.3 && rb.y > -19.2) {
+          rb.enteredRing = true;
+          rb.lastTheta = Math.atan2(rb.x, rb.y);
+          if (rb.lastTheta < 0) rb.lastTheta += Math.PI * 2;
+
+          // Check if entered right into an oncoming right-side car!
+          let closestDanger = 999;
+          let dangerTheta = null;
+          rb.aiCars.forEach(ai => {
+            if (ai.theta >= 0.56 * Math.PI && ai.theta <= 1.07 * Math.PI) {
+              const ax = Math.sin(ai.theta) * ai.r;
+              const ay = Math.cos(ai.theta) * ai.r;
+              const d = Math.hypot(ax - rb.x, ay - rb.y);
+              if (d < closestDanger) { closestDanger = d; dangerTheta = ai.theta; }
+            }
+          });
+
+          if (dangerTheta !== null && (dangerTheta >= 0.74 * Math.PI || closestDanger < 8.5)) {
+            sfxHorn();
+            finishStage(false, '💥 未禮讓右側來車！圓環裡右側來車有絕對路權，請在入口白虛線前煞停、按「看右邊」確認右側清空再切入！');
+            return;
+          } else if (dangerTheta !== null) {
+            sfxHorn();
+            sim.score = Math.max(0, sim.score - 15);
+            showToast('📯 嗶—！右側來車接近中太搶拍了，下次再多讓 1 秒！(-15)', 'bad');
+          } else if (!rb.yieldedRight) {
+            // Entered cleanly during an open gap!
+            rb.yieldedRight = true;
+            sfxGood();
+            showToast('✅ 右側清空！漂亮切入，保持圓島在右手邊順時針繞行！', 'good');
+          }
+
+          // Check entry signal compliance
+          if (m.entrySig && sim.signal === m.entrySig) {
+            rb.entrySigOk = true;
+            if (m.exitNum === 1 && sim.signal === 'left') rb.exitSigOk = true;
+          } else if (m.entrySig && !rb.entrySigOk) {
+            sim.score = Math.max(0, sim.score - 8);
+            showToast(`ℹ️ 提醒：${m.label} 進圓環前應先打${m.entrySig === 'left' ? '左' : '右'}方向燈！(-8)`, 'warn');
+          }
+          renderRbMissionBar();
+        }
+      } else {
+        // 8. Inside the roundabout: track clockwise progress & detect wrong-way CCW!
+        if (r < RB_OUT + 1.5 && r > 3) {
+          const dTheta = (rb.y * vx - rb.x * vy) / (r * r) * dt;
+          if (dTheta > 0) {
+            rb.cwProgress += dTheta;
+            rb.ccwAccum = Math.max(0, rb.ccwAccum - dTheta * 0.5);
+          } else if (dTheta < -0.002) {
+            rb.ccwAccum += -dTheta;
+            if (rb.ccwAccum > 0.34) {
+              sfxHorn();
+              finishStage(false, '💥 逆時針逆向開進圓環了！紐西蘭圓環一律靠左切入，讓中央圓島保持在你的右手邊「順時針」繞行！');
+              return;
+            }
+          }
+
+          // Prompt to signal LEFT after passing previous exit!
+          if (m.exitNum === 2 && rb.cwProgress > 0.42 * Math.PI && !rb.exitSigOk && !rb.exitPrompted) {
+            rb.exitPrompted = true;
+            showToast('⬅️ 已過第1出口！快用右撥桿「打左燈 [I]」準備出第2出口！', 'info');
+          } else if (m.exitNum === 3 && rb.cwProgress > 0.92 * Math.PI && !rb.exitSigOk && !rb.exitPrompted) {
+            rb.exitPrompted = true;
+            showToast('⬅️ 已過第2出口！快切換「打左燈 [I]」準備出第3出口！', 'info');
+          }
+
+          // Check collision with circulating AI cars
+          for (const ai of rb.aiCars) {
+            const ax = Math.sin(ai.theta) * ai.r;
+            const ay = Math.cos(ai.theta) * ai.r;
+            if (Math.hypot(ax - rb.x, ay - rb.y) < 3.4) {
+              sfxHorn();
+              finishStage(false, '💥 與圓環內車輛發生擦撞！進入圓環後請注意與前車保持安全距離！');
+              return;
+            }
+          }
+        }
+
+        // 9. Detect exiting down any of the 3 exit arms (West=1, North=2, East=3)
+        let exitedArm = 0;
+        let inLeftLane = true;
+        if (rb.x < -27.5 && Math.abs(rb.y) < RB_ARM_W + 2) {
+          exitedArm = 1; // West exit (left lane = y < 0)
+          inLeftLane = rb.y <= 0.35;
+        } else if (rb.y > 27.5 && Math.abs(rb.x) < RB_ARM_W + 2) {
+          exitedArm = 2; // North exit (left lane = x < 0)
+          inLeftLane = rb.x <= 0.35;
+        } else if (rb.x > 27.5 && Math.abs(rb.y) < RB_ARM_W + 2) {
+          exitedArm = 3; // East exit (left lane = y > 0)
+          inLeftLane = rb.y >= -0.35;
+        } else if (rb.y < -27.5 && rb.cwProgress > 1.2 * Math.PI) {
+          exitedArm = 4; // U-turn back South
+          inLeftLane = rb.x >= -0.35;
+        }
+
+        if (exitedArm > 0 && !sim.finishShown) {
+          if (exitedArm !== m.exitNum) {
+            finishStage(false, `😅 你從第 ${exitedArm === 4 ? '4（迴轉回原路）' : exitedArm} 出口駛出了！本次任務是「${m.label}」，看著右上角導航再試一次！`);
+            return;
+          }
+          if (!inLeftLane) {
+            finishStage(false, `🚨 你駛出第 ${m.exitNum} 出口後切進右側「對向車道」了！出圓環記得收進「左側車道 Keep Left」！`);
+            return;
+          }
+          rb.exitedClean = true;
+          rb.progressPct = 100;
+          renderRbMissionBar();
+          const notes = [];
+          if (!rb.entrySigOk) notes.push('進環前方向燈漏打');
+          if (!rb.exitSigOk) { sim.score = Math.max(0, sim.score - 12); notes.push('離開圓環前漏打左燈 (-12)'); }
+          const summary = notes.length === 0
+            ? `完美過關！停讓右側來車 → 順時針繞行 → 出環前打左燈 → 切入第 ${m.exitNum} 出口左側車道，滿分紐西蘭老司機！`
+            : `成功從第 ${m.exitNum} 出口左側車道駛出！（小提醒：${notes.join('、')}，可以再挑戰其他出口任務！）`;
+          finishStage(true, summary);
+          return;
+        }
+      }
+
+      // 10. Update status label & progress percentage
+      if (!rb.enteredRing) {
+        rb.progressPct = Math.max(5, Math.min(28, ((rb.y + 38) / 20) * 28));
+        if (rb.rightDangerNow) {
+          rb.statusLabel = '⚠️ 右側有來車・白虛線前讓右';
+          rb.statusColor = 'var(--warning)';
+        } else {
+          rb.statusLabel = '右側清空・可順時針切入 ✅';
+          rb.statusColor = 'var(--success)';
+        }
+      } else {
+        const targetArc = m.exitNum * 0.5 * Math.PI;
+        rb.progressPct = Math.min(95, 30 + (rb.cwProgress / Math.max(0.4, targetArc)) * 62);
+        rb.statusLabel = rb.exitSigOk ? `◀ 左燈已亮・切出第${m.exitNum}出口` : `順時針繞行（目標第${m.exitNum}出口）`;
+        rb.statusColor = rb.exitSigOk ? 'var(--success)' : 'var(--primary)';
+      }
+
+      updateDriveHUD();
+    }
+
+    function drawRoundabout3D() {
+      if (!dctx || !driveCanvas || !rb) return;
+      const w = driveCanvas.clientWidth;
+      const h = Math.max(220, driveCanvas.clientHeight || 260);
+      const T = getThemeColors();
+      const m = RB_MISSIONS[curRbMissionIdx];
+      const horizonY = h * 0.42;
+      const camHeight = 1.55;
+      const focal = w * 0.62;
+
+      // RHD Camera position (driver sits +0.42m on the RIGHT side of the car!)
+      const camH = rb.h + rb.lookAngle;
+      const sinC = Math.sin(camH), cosC = Math.cos(camH);
+      const camX = rb.x + Math.cos(rb.h) * 0.42;
+      const camY = rb.y - Math.sin(rb.h) * 0.42;
+
+      // 1. Sky + Rotating Southern Alps (pans authentically with compass heading!)
+      const skyGrad = dctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, T.skyTop);
+      skyGrad.addColorStop(1, T.skyBot);
+      dctx.fillStyle = skyGrad;
+      dctx.fillRect(0, 0, w, horizonY);
+
+      const yawPx = (((-camH / (Math.PI * 2)) % 1) + 1) % 1 * w;
+      dctx.fillStyle = T.isLight ? '#7E9EB3' : '#1E3A52';
+      for (let rep = -1; rep <= 1; rep++) {
+        const ox = yawPx + rep * w;
+        dctx.beginPath();
+        dctx.moveTo(ox, horizonY);
+        dctx.lineTo(ox + w * 0.15, horizonY - 46);
+        dctx.lineTo(ox + w * 0.30, horizonY - 20);
+        dctx.lineTo(ox + w * 0.50, horizonY - 64);
+        dctx.lineTo(ox + w * 0.68, horizonY - 24);
+        dctx.lineTo(ox + w * 0.86, horizonY - 50);
+        dctx.lineTo(ox + w, horizonY);
+        dctx.closePath();
+        dctx.fill();
+        // Snow peak
+        dctx.fillStyle = 'rgba(255,255,255,0.82)';
+        dctx.beginPath();
+        dctx.moveTo(ox + w * 0.50, horizonY - 64);
+        dctx.lineTo(ox + w * 0.45, horizonY - 46);
+        dctx.lineTo(ox + w * 0.50, horizonY - 50);
+        dctx.lineTo(ox + w * 0.55, horizonY - 45);
+        dctx.closePath();
+        dctx.fill();
+        dctx.fillStyle = T.isLight ? '#7E9EB3' : '#1E3A52';
+      }
+
+      // 2. Ground Grass Base
+      const gGrad = dctx.createLinearGradient(0, horizonY, 0, h - 44);
+      gGrad.addColorStop(0, T.grassB);
+      gGrad.addColorStop(1, T.grassA);
+      dctx.fillStyle = gGrad;
+      dctx.fillRect(0, horizonY, w, h - horizonY);
+
+      // 3D Projection & Sutherland-Hodgman Near-Plane Polygon Clipper
+      const Z_NEAR = 0.65;
+      function toCam(wx, wy, wz = 0) {
+        const dx = wx - camX, dy = wy - camY;
+        return {
+          x: dx * cosC - dy * sinC,
+          y: wz - camHeight,
+          z: dx * sinC + dy * cosC
+        };
+      }
+      function projectCam(p) {
+        return {
+          sx: w * 0.5 + (p.x / p.z) * focal,
+          sy: horizonY - (p.y / p.z) * focal
+        };
+      }
+      function drawPoly3D(worldPts, fillStyle, strokeStyle, lineW) {
+        const camPts = worldPts.map(pt => toCam(pt[0], pt[1], pt[2] || 0));
+        // Clip against z >= Z_NEAR
+        const out = [];
+        for (let i = 0; i < camPts.length; i++) {
+          const a = camPts[i];
+          const b = camPts[(i + 1) % camPts.length];
+          const aIn = a.z >= Z_NEAR, bIn = b.z >= Z_NEAR;
+          if (aIn && bIn) {
+            out.push(b);
+          } else if (aIn && !bIn) {
+            const t = (Z_NEAR - a.z) / (b.z - a.z);
+            out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: Z_NEAR });
+          } else if (!aIn && bIn) {
+            const t = (Z_NEAR - a.z) / (b.z - a.z);
+            out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: Z_NEAR });
+            out.push(b);
+          }
+        }
+        if (out.length < 3) return;
+        dctx.beginPath();
+        out.forEach((p, idx) => {
+          const sp = projectCam(p);
+          if (idx === 0) dctx.moveTo(sp.sx, sp.sy);
+          else dctx.lineTo(sp.sx, sp.sy);
+        });
+        dctx.closePath();
+        if (fillStyle) { dctx.fillStyle = fillStyle; dctx.fill(); }
+        if (strokeStyle) { dctx.strokeStyle = strokeStyle; dctx.lineWidth = lineW || 1.5; dctx.stroke(); }
+      }
+      function drawLine3D(p1, p2, color, widthPx) {
+        let a = toCam(p1[0], p1[1], p1[2] || 0.03);
+        let b = toCam(p2[0], p2[1], p2[2] || 0.03);
+        if (a.z < Z_NEAR && b.z < Z_NEAR) return;
+        if (a.z < Z_NEAR) {
+          const t = (Z_NEAR - a.z) / (b.z - a.z);
+          a = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: Z_NEAR };
+        } else if (b.z < Z_NEAR) {
+          const t = (Z_NEAR - b.z) / (a.z - b.z);
+          b = { x: b.x + (a.x - b.x) * t, y: b.y + (a.y - b.y) * t, z: Z_NEAR };
+        }
+        const sa = projectCam(a), sb = projectCam(b);
+        dctx.strokeStyle = color;
+        dctx.lineWidth = widthPx;
+        dctx.beginPath();
+        dctx.moveTo(sa.sx, sa.sy);
+        dctx.lineTo(sb.sx, sb.sy);
+        dctx.stroke();
+      }
+
+      // 3. Draw 4 Road Arms (Asphalt)
+      const arms = [
+        [[-RB_ARM_W, -RB_ARM_END], [RB_ARM_W, -RB_ARM_END], [RB_ARM_W, -16], [-RB_ARM_W, -16]], // South
+        [[-RB_ARM_END, -RB_ARM_W], [-16, -RB_ARM_W], [-16, RB_ARM_W], [-RB_ARM_END, RB_ARM_W]], // West (Exit 1)
+        [[-RB_ARM_W, 16], [RB_ARM_W, 16], [RB_ARM_W, RB_ARM_END], [-RB_ARM_W, RB_ARM_END]],     // North (Exit 2)
+        [[16, -RB_ARM_W], [RB_ARM_END, -RB_ARM_W], [RB_ARM_END, RB_ARM_W], [16, RB_ARM_W]]      // East (Exit 3)
+      ];
+      arms.forEach(poly => drawPoly3D(poly, T.road));
+
+      // 4. Draw Circular Roundabout Asphalt Ring (36 segments)
+      const SEGS = 36;
+      for (let i = 0; i < SEGS; i++) {
+        const a1 = (i / SEGS) * Math.PI * 2;
+        const a2 = ((i + 1) / SEGS) * Math.PI * 2;
+        const quad = [
+          [Math.sin(a1) * RB_IN, Math.cos(a1) * RB_IN],
+          [Math.sin(a1) * RB_OUT, Math.cos(a1) * RB_OUT],
+          [Math.sin(a2) * RB_OUT, Math.cos(a2) * RB_OUT],
+          [Math.sin(a2) * RB_IN, Math.cos(a2) * RB_IN]
+        ];
+        drawPoly3D(quad, T.road);
+        // Subtle dashed circulatory lane guide line
+        if (i % 2 === 0) {
+          drawLine3D(
+            [Math.sin(a1) * RB_LANE, Math.cos(a1) * RB_LANE],
+            [Math.sin(a2) * RB_LANE, Math.cos(a2) * RB_LANE],
+            'rgba(255,255,255,0.28)', 1.5
+          );
+        }
+      }
+
+      // 5. Road Markings: White outer edges + White dashed centerlines + South GIVE WAY line!
+      for (let d = 20; d < RB_ARM_END - 2; d += 5) {
+        // South & North center dashes
+        drawLine3D([0, -d], [0, -(d + 2.6)], '#FFFFFF', 2.2);
+        drawLine3D([0, d], [0, d + 2.6], '#FFFFFF', 2.2);
+        // West & East center dashes
+        drawLine3D([-d, 0], [-(d + 2.6), 0], '#FFFFFF', 2.2);
+        drawLine3D([d, 0], [d + 2.6, 0], '#FFFFFF', 2.2);
+      }
+      // Outer arm edges
+      [
+        [[-RB_ARM_W, -RB_ARM_END], [-RB_ARM_W, -18.8]], [[RB_ARM_W, -RB_ARM_END], [RB_ARM_W, -18.8]],
+        [[-RB_ARM_W, 18.8], [-RB_ARM_W, RB_ARM_END]], [[RB_ARM_W, 18.8], [RB_ARM_W, RB_ARM_END]],
+        [[-RB_ARM_END, -RB_ARM_W], [-18.8, -RB_ARM_W]], [[-RB_ARM_END, RB_ARM_W], [-18.8, RB_ARM_W]],
+        [[18.8, -RB_ARM_W], [RB_ARM_END, -RB_ARM_W]], [[18.8, RB_ARM_W], [RB_ARM_END, RB_ARM_W]]
+      ].forEach(seg => drawLine3D(seg[0], seg[1], '#E2E8F0', 2));
+
+      // Bold White Dashed GIVE WAY Line across South inbound left lane (y = -19.2)
+      for (let gx = -4.2; gx < -0.2; gx += 1.05) {
+        drawPoly3D(
+          [[gx, -19.5, 0.04], [gx + 0.65, -19.5, 0.04], [gx + 0.65, -19.0, 0.04], [gx, -19.0, 0.04]],
+          '#FFFFFF'
+        );
+      }
+      // Painted White Give Way Triangle on South left lane asphalt!
+      drawPoly3D([[-3.1, -21.2, 0.04], [-1.3, -21.2, 0.04], [-2.2, -23.6, 0.04]], 'rgba(255,255,255,0.85)');
+
+      // Highlighted target exit lane guidance strip (subtle green chevrons on target exit!)
+      const exitHighlights = {
+        1: [[-20, -2.2], [-26, -2.2], [-32, -2.2]],
+        2: [[-2.2, 20], [-2.2, 26], [-2.2, 32]],
+        3: [[20, 2.2], [26, 2.2], [32, 2.2]]
+      };
+      (exitHighlights[m.exitNum] || []).forEach(pt => {
+        drawPoly3D([
+          [pt[0] - 0.7, pt[1] - 0.7, 0.05], [pt[0] + 0.7, pt[1] - 0.7, 0.05],
+          [pt[0] + 0.7, pt[1] + 0.7, 0.05], [pt[0] - 0.7, pt[1] + 0.7, 0.05]
+        ], 'rgba(34, 197, 94, 0.45)');
+      });
+
+      // 6. Central Raised Curb & Lush Green Island
+      const islandRim = [];
+      const islandInner = [];
+      for (let i = 0; i < SEGS; i++) {
+        const a = (i / SEGS) * Math.PI * 2;
+        islandRim.push([Math.sin(a) * RB_IN, Math.cos(a) * RB_IN, 0.24]);
+        islandInner.push([Math.sin(a) * (RB_IN - 0.65), Math.cos(a) * (RB_IN - 0.65), 0.28]);
+      }
+      drawPoly3D(islandRim, '#CBD5E1');
+      drawPoly3D(islandInner, T.isLight ? '#4E8C57' : '#245032');
+
+      // 7. Depth-Sorted 3D World Objects (NZ Chevron Signs, Exit Signs, Give Way Sign, Circulating 3D Cars!)
+      const objects = [];
+
+      // 4 Yellow/Black NZ Roundabout Chevron Signs facing approaching drivers (arrows point LEFT = clockwise!)
+      [Math.PI, 1.5 * Math.PI, 0, 0.5 * Math.PI].forEach(ang => {
+        const sx = Math.sin(ang) * (RB_IN - 1.2);
+        const sy = Math.cos(ang) * (RB_IN - 1.2);
+        const c = toCam(sx, sy, 1.1);
+        if (c.z > 1.2 && c.z < 75) objects.push({ kind: 'chevron', z: c.z, c });
+      });
+
+      // Red Give Way Sign at South Entry Left Curb
+      {
+        const c = toCam(-5.5, -19.5, 1.6);
+        if (c.z > 1.2 && c.z < 65) objects.push({ kind: 'giveway', z: c.z, c });
+      }
+
+      // 3 Green NZ Exit Signs (West=1, North=2, East=3)
+      const exitSigns = [
+        { num: 1, x: -20.5, y: -6.2, txt: '第1出口・左轉' },
+        { num: 2, x: -6.2, y: 20.5, txt: '第2出口・市區' },
+        { num: 3, x: 20.5, y: 6.2, txt: '第3出口・右轉' }
+      ];
+      exitSigns.forEach(es => {
+        const c = toCam(es.x, es.y, 2.3);
+        if (c.z > 1.5 && c.z < 80) objects.push({ kind: 'exitsign', z: c.z, c, es, isTarget: es.num === m.exitNum });
+      });
+
+      // Circulating AI Vehicles
+      rb.aiCars.forEach(ai => {
+        const ax = Math.sin(ai.theta) * ai.r;
+        const ay = Math.cos(ai.theta) * ai.r;
+        const c = toCam(ax, ay, 0.8);
+        if (c.z > 1.2 && c.z < 80) objects.push({ kind: 'car', z: c.z, c, ai, ax, ay });
+      });
+
+      // Sort back-to-front (painter's algorithm)
+      objects.sort((a, b) => b.z - a.z);
+
+      objects.forEach(obj => {
+        const sp = projectCam(obj.c);
+        const scale = focal / obj.z;
+        if (sp.sx < -140 || sp.sx > w + 140) return;
+
+        if (obj.kind === 'chevron') {
+          const bw = Math.max(22, Math.min(115, scale * 2.6));
+          const bh = bw * 0.34;
+          const postBot = projectCam(toCam(
+            obj.c.x * cosC + obj.c.z * sinC + camX,
+            -obj.c.x * sinC + obj.c.z * cosC + camY,
+            0.25
+          ));
+          // Yellow-black NZ clockwise chevron board pointing LEFT (<<<)
+          dctx.fillStyle = '#475569';
+          dctx.fillRect(sp.sx - 2, sp.sy, 4, Math.max(4, postBot.sy - sp.sy));
+          dctx.fillStyle = '#FACC15';
+          dctx.strokeStyle = '#0F172A';
+          dctx.lineWidth = 2;
+          dctx.fillRect(sp.sx - bw / 2, sp.sy - bh / 2, bw, bh);
+          dctx.strokeRect(sp.sx - bw / 2, sp.sy - bh / 2, bw, bh);
+          dctx.fillStyle = '#0F172A';
+          dctx.font = `900 ${Math.max(10, Math.round(bh * 0.72))}px sans-serif`;
+          dctx.textAlign = 'center';
+          dctx.fillText('◀ ◀ ◀', sp.sx, sp.sy + bh * 0.25);
+        } else if (obj.kind === 'giveway') {
+          const sz = Math.max(14, Math.min(44, scale * 0.85));
+          dctx.fillStyle = '#64748B';
+          dctx.fillRect(sp.sx - 2, sp.sy, 4, sz * 1.4);
+          dctx.fillStyle = '#FFFFFF';
+          dctx.strokeStyle = '#DC2626';
+          dctx.lineWidth = Math.max(2.5, sz * 0.16);
+          dctx.beginPath();
+          dctx.moveTo(sp.sx - sz * 0.7, sp.sy - sz * 0.5);
+          dctx.lineTo(sp.sx + sz * 0.7, sp.sy - sz * 0.5);
+          dctx.lineTo(sp.sx, sp.sy + sz * 0.65);
+          dctx.closePath();
+          dctx.fill(); dctx.stroke();
+          if (sz > 18) {
+            dctx.fillStyle = '#DC2626';
+            dctx.font = `900 ${Math.max(9, Math.round(sz * 0.34))}px sans-serif`;
+            dctx.textAlign = 'center';
+            dctx.fillText('讓右', sp.sx, sp.sy - sz * 0.05);
+          }
+        } else if (obj.kind === 'exitsign') {
+          const label = (obj.isTarget ? '★ ' : '') + obj.es.txt;
+          const fontPx = Math.max(10, Math.min(13, Math.round(scale * 0.48)));
+          dctx.font = `bold ${fontPx}px sans-serif`;
+          const textW = dctx.measureText(label).width;
+          const bw = Math.max(textW + 14, Math.min(138, scale * 3.1));
+          const bh = Math.max(fontPx + 10, bw * 0.28);
+          // Post
+          dctx.fillStyle = '#94A3B8';
+          dctx.fillRect(sp.sx - 2, sp.sy + bh / 2, 4, Math.max(14, scale * 1.6));
+          // Green NZ Highway Sign
+          dctx.fillStyle = obj.isTarget ? '#15803D' : '#1E3A5F';
+          dctx.strokeStyle = obj.isTarget ? '#FACC15' : '#FFFFFF';
+          dctx.lineWidth = obj.isTarget ? 2.5 : 1.5;
+          fillRR(dctx, sp.sx - bw / 2, sp.sy - bh / 2, bw, bh, 5);
+          dctx.strokeRect(sp.sx - bw / 2, sp.sy - bh / 2, bw, bh);
+          dctx.fillStyle = '#FFFFFF';
+          dctx.textAlign = 'center';
+          dctx.fillText(label, sp.sx, sp.sy + fontPx * 0.36);
+        } else if (obj.kind === 'car') {
+          const ai = obj.ai;
+          const aiH = ai.theta + Math.PI / 2;
+          // Project side/front profile depending on relative angle
+          const relAngle = Math.atan2(Math.sin(aiH - camH), Math.cos(aiH - camH));
+          const sideFactor = Math.abs(Math.sin(relAngle)); // 1 = broadside crossing across windshield!
+          const cw = Math.max(16, Math.min(150, scale * (1.9 + sideFactor * 2.2)));
+          const ch = Math.max(12, Math.min(82, scale * (ai.body === 'camper' ? 1.85 : 1.32)));
+          const groundY = projectCam(toCam(obj.ax, obj.ay, 0)).sy;
+
+          // Shadow
+          dctx.fillStyle = 'rgba(0,0,0,0.32)';
+          dctx.beginPath();
+          dctx.ellipse(sp.sx, groundY + 2, cw * 0.52, Math.max(2, ch * 0.14), 0, 0, Math.PI * 2);
+          dctx.fill();
+
+          // Car lower body
+          dctx.fillStyle = ai.color;
+          fillRR(dctx, sp.sx - cw / 2, groundY - ch * 0.62, cw, ch * 0.56, Math.max(3, cw * 0.08));
+
+          // Roof / Cabin
+          dctx.fillStyle = ai.body === 'camper' ? '#E2E8F0' : ai.color;
+          const cabW = ai.body === 'camper' ? cw * 0.88 : cw * 0.62;
+          fillRR(dctx, sp.sx - cabW / 2, groundY - ch, cabW, ch * 0.46, Math.max(2, cw * 0.07));
+
+          // Windows
+          dctx.fillStyle = '#1E293B';
+          dctx.fillRect(sp.sx - cabW * 0.42, groundY - ch * 0.9, cabW * 0.84, ch * 0.28);
+
+          // Wheels (visible when crossing broadside!)
+          dctx.fillStyle = '#0F172A';
+          const wr = Math.max(2.5, ch * 0.17);
+          dctx.beginPath();
+          dctx.arc(sp.sx - cw * 0.3, groundY - wr * 0.7, wr, 0, Math.PI * 2);
+          dctx.arc(sp.sx + cw * 0.3, groundY - wr * 0.7, wr, 0, Math.PI * 2);
+          dctx.fill();
+
+          // Glowing headlights on the leading edge of motion!
+          const movingLeftOnScreen = Math.sin(relAngle) < 0;
+          const lx = movingLeftOnScreen ? (sp.sx - cw * 0.48) : (sp.sx + cw * 0.38);
+          dctx.fillStyle = '#FEF08A';
+          dctx.fillRect(lx, groundY - ch * 0.48, Math.max(4, cw * 0.12), Math.max(3, ch * 0.14));
+
+          // Campervan turquoise stripe
+          if (ai.body === 'camper') {
+            dctx.fillStyle = '#219EBC';
+            dctx.fillRect(sp.sx - cw / 2, groundY - ch * 0.36, cw, Math.max(3, ch * 0.12));
+          }
+        }
+      });
+
+      // 8. Look-Right Indicator Banner (when glancing right!)
+      if (rb.lookAngle > 0.22) {
+        dctx.fillStyle = 'rgba(2, 32, 54, 0.78)';
+        fillRR(dctx, 10, 10, 152, 24, 12);
+        dctx.fillStyle = '#FACC15';
+        dctx.font = 'bold 12px sans-serif';
+        dctx.textAlign = 'left';
+        dctx.fillText(keys.lookRight ? '👀 正轉頭觀察右側來車' : '👀 自動微瞥右側來車', 20, 26);
+      }
+
+      // 9. CarPlay GPS Roundabout Mini-Map (Top-Right Corner!)
+      drawRoundaboutRadar(w, h);
+
+      // 10. Wipers + RHD Corolla Dashboard with Rotating Steering Wheel!
+      drawCockpitOverlay(w, h, T, rb.steer * 2.8);
+    }
+
+    function drawRoundaboutRadar(w, h) {
+      const m = RB_MISSIONS[curRbMissionIdx];
+      const sz = w < 460 ? 96 : 114;
+      const pad = 10;
+      const rx = w - sz - pad;
+      const ry = pad;
+      const cx = rx + sz / 2;
+      const cy = ry + sz / 2;
+      const sc = sz / 86; // world meters -> radar px
+
+      // Dark glass GPS bezel
+      dctx.fillStyle = 'rgba(11, 21, 32, 0.84)';
+      fillRR(dctx, rx, ry, sz, sz, 12);
+      dctx.strokeStyle = rb.rightDangerNow && !rb.enteredRing ? '#F59E0B' : 'rgba(56, 189, 248, 0.55)';
+      dctx.lineWidth = 1.8;
+      dctx.strokeRect(rx + 0.9, ry + 0.9, sz - 1.8, sz - 1.8);
+
+      // Draw 4 arms & ring on radar
+      dctx.fillStyle = '#334155';
+      const aw = RB_ARM_W * 2 * sc;
+      dctx.fillRect(cx - aw / 2, ry + 5, aw, sz - 10);
+      dctx.fillRect(rx + 5, cy - aw / 2, sz - 10, aw);
+      dctx.beginPath();
+      dctx.arc(cx, cy, RB_OUT * sc, 0, Math.PI * 2);
+      dctx.fill();
+
+      // Central island dot
+      dctx.fillStyle = '#22C55E';
+      dctx.beginPath();
+      dctx.arc(cx, cy, RB_IN * sc, 0, Math.PI * 2);
+      dctx.fill();
+
+      // Highlight target exit arm with glowing arrow!
+      const exitCoords = { 1: [rx + 12, cy], 2: [cx, ry + 12], 3: [rx + sz - 12, cy] };
+      const tc = exitCoords[m.exitNum];
+      dctx.fillStyle = '#FACC15';
+      dctx.beginPath();
+      dctx.arc(tc[0], tc[1], 6, 0, Math.PI * 2);
+      dctx.fill();
+      dctx.fillStyle = '#023047';
+      dctx.font = '900 10px sans-serif';
+      dctx.textAlign = 'center';
+      dctx.fillText(String(m.exitNum), tc[0], tc[1] + 3.5);
+
+      // Draw circulating AI cars in orange
+      rb.aiCars.forEach(ai => {
+        const ax = cx + Math.sin(ai.theta) * ai.r * sc;
+        const ay = cy - Math.cos(ai.theta) * ai.r * sc;
+        dctx.fillStyle = '#FB8500';
+        dctx.beginPath();
+        dctx.arc(ax, ay, 3.8, 0, Math.PI * 2);
+        dctx.fill();
+      });
+
+      // Draw player arrow on radar (clamped inside radar box)
+      const px = Math.max(rx + 8, Math.min(rx + sz - 8, cx + rb.x * sc));
+      const py = Math.max(ry + 8, Math.min(ry + sz - 8, cy - rb.y * sc));
+      dctx.save();
+      dctx.translate(px, py);
+      dctx.rotate(rb.h);
+      dctx.fillStyle = '#38BDF8';
+      dctx.beginPath();
+      dctx.moveTo(0, -6.5);
+      dctx.lineTo(4.5, 5);
+      dctx.lineTo(0, 2.5);
+      dctx.lineTo(-4.5, 5);
+      dctx.closePath();
+      dctx.fill();
+      dctx.restore();
+
+      // Alert pill when car coming from right at entry
+      if (rb.rightDangerNow && !rb.enteredRing) {
+        dctx.fillStyle = '#F59E0B';
+        fillRR(dctx, rx + 6, ry + sz - 19, sz - 12, 15, 5);
+        dctx.fillStyle = '#023047';
+        dctx.font = '900 10px sans-serif';
+        dctx.textAlign = 'center';
+        dctx.fillText('⚠️ 讓右側來車', cx, ry + sz - 8);
+      }
+    }
+
+    function drawCockpitOverlay(w, h, T, wheelAngle = 0) {
+      // Windshield Wiper Sweep Animation!
+      if (sim.wiperAnim > 0) {
+        const sweep = Math.sin(sim.wiperAnim * Math.PI * 2);
+        const angle = -Math.PI * 0.5 + sweep * 1.05;
+        const baseY = h - 46;
+        [w * 0.34, w * 0.72].forEach(bx => {
+          dctx.strokeStyle = '#0F172A';
+          dctx.lineWidth = 5;
+          dctx.lineCap = 'round';
+          dctx.beginPath();
+          dctx.moveTo(bx, baseY);
+          dctx.lineTo(bx + Math.cos(angle) * 145, baseY + Math.sin(angle) * 145);
+          dctx.stroke();
+        });
+      }
+
+      // RHD Hood Silhouette
+      dctx.fillStyle = T.isLight ? '#E2E8F0' : '#475569';
+      dctx.beginPath();
+      dctx.moveTo(w * 0.08, h - 42);
+      dctx.quadraticCurveTo(w * 0.36, h - 64, w * 0.78, h - 42);
+      dctx.lineTo(w, h - 42);
+      dctx.lineTo(0, h - 42);
+      dctx.closePath();
+      dctx.fill();
+
+      // Dashboard bar
+      dctx.fillStyle = '#0F172A';
+      dctx.fillRect(0, h - 46, w, 46);
+
+      // Rotating Steering Wheel on RIGHT side (RHD visual anchor!)
+      const wheelX = w * 0.68;
+      const wheelY = h + 14;
+      dctx.save();
+      dctx.translate(wheelX, wheelY);
+      dctx.rotate(wheelAngle);
+      dctx.strokeStyle = '#334155';
+      dctx.lineWidth = 10;
+      dctx.beginPath();
+      dctx.arc(0, 0, 54, 0, Math.PI * 2);
+      dctx.stroke();
+      // Top-center yellow marker + spokes so driver FEELS wheel angle!
+      dctx.strokeStyle = '#FFB703';
+      dctx.lineWidth = 5;
+      dctx.beginPath();
+      dctx.arc(0, 0, 54, -Math.PI / 2 - 0.14, -Math.PI / 2 + 0.14);
+      dctx.stroke();
+      dctx.strokeStyle = '#475569';
+      dctx.lineWidth = 6;
+      dctx.beginPath();
+      dctx.moveTo(-48, 0); dctx.lineTo(48, 0);
+      dctx.moveTo(0, 0); dctx.lineTo(0, 48);
+      dctx.stroke();
+      dctx.restore();
+
+      // Dashboard labels
+      dctx.fillStyle = '#94A3B8';
+      dctx.font = 'bold 12px sans-serif';
+      dctx.textAlign = 'left';
+      dctx.fillText('← 副駕側（靠路邊視野）', 14, h - 18);
+      dctx.textAlign = 'right';
+      dctx.fillStyle = '#FFB703';
+      dctx.fillText('駕駛座靠中線（右駕）→', w - 14, h - 18);
+    }
+
     function stepDrive(dt) {
       if (!sim.running) return;
       const st = STAGES[curStageIdx];
+      if (st.isRoundabout3D) {
+        stepRoundabout3D(dt);
+        return;
+      }
 
       // Acceleration / Braking
       const maxSpd = st.speedLimit + 28;
@@ -1330,10 +2325,14 @@
 
     function drawDrive() {
       if (!dctx || !driveCanvas) return;
+      const st = STAGES[curStageIdx];
+      if (st.isRoundabout3D) {
+        drawRoundabout3D();
+        return;
+      }
       const w = driveCanvas.clientWidth;
       const h = Math.max(220, driveCanvas.clientHeight || 260);
       const T = getThemeColors();
-      const st = STAGES[curStageIdx];
       const horizonY = h * 0.43;
 
       // Sky
@@ -1569,59 +2568,15 @@
         }
       }
 
-      // Windshield Wiper Sweep Animation!
-      if (sim.wiperAnim > 0) {
-        const sweep = Math.sin(sim.wiperAnim * Math.PI * 2);
-        const angle = -Math.PI * 0.5 + sweep * 1.05;
-        const baseY = h - 46;
-        [w * 0.34, w * 0.72].forEach(bx => {
-          dctx.strokeStyle = '#0F172A';
-          dctx.lineWidth = 5;
-          dctx.lineCap = 'round';
-          dctx.beginPath();
-          dctx.moveTo(bx, baseY);
-          dctx.lineTo(bx + Math.cos(angle) * 145, baseY + Math.sin(angle) * 145);
-          dctx.stroke();
-        });
-      }
-
-      // RHD Toyota Corolla Hybrid Hood & Dashboard Silhouette (Driver sits on RIGHT!)
-      // Hood extends toward left side of screen
-      dctx.fillStyle = T.isLight ? '#E2E8F0' : '#475569';
-      dctx.beginPath();
-      dctx.moveTo(w * 0.08, h - 42);
-      dctx.quadraticCurveTo(w * 0.36, h - 66, w * 0.78, h - 42);
-      dctx.lineTo(w, h - 42);
-      dctx.lineTo(0, h - 42);
-      dctx.closePath();
-      dctx.fill();
-
-      // Dashboard bar
-      dctx.fillStyle = '#0F172A';
-      dctx.fillRect(0, h - 46, w, 46);
-
-      // Steering wheel top arc on RIGHT side (RHD visual anchor!)
-      const wheelX = w * 0.68;
-      const wheelY = h + 14;
-      dctx.strokeStyle = '#334155';
-      dctx.lineWidth = 10;
-      dctx.beginPath();
-      dctx.arc(wheelX, wheelY, 54, Math.PI * 1.12, Math.PI * 1.88);
-      dctx.stroke();
-
-      // Left-side passenger dashboard label + RHD marker
-      dctx.fillStyle = '#94A3B8';
-      dctx.font = 'bold 12px sans-serif';
-      dctx.textAlign = 'left';
-      dctx.fillText('← 副駕側（靠路邊視野）', 14, h - 18);
-      dctx.textAlign = 'right';
-      dctx.fillStyle = '#FFB703';
-      dctx.fillText('駕駛座靠中線（右駕）→', w - 14, h - 18);
+      // Shared Wiper + Rotating RHD Steering Wheel Cockpit
+      const highwayWheel = ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)) * 0.65;
+      drawCockpitOverlay(w, h, T, highwayWheel);
     }
 
-    // Bind Hold Buttons for Steering & Pedals
+    // Bind Hold Buttons for Steering, Pedals & Look-Right Glance
     function bindHold(btnId, keyName) {
       const el = document.getElementById(btnId);
+      if (!el) return;
       const down = (e) => {
         e.preventDefault();
         if (el.setPointerCapture && e.pointerId !== undefined) {
@@ -1645,6 +2600,7 @@
     bindHold('btnSteerR', 'right');
     bindHold('btnGas', 'gas');
     bindHold('btnBrake', 'brake');
+    bindHold('btnLookRight', 'lookRight');
 
     // Keyboard bindings for Mode 1 & Mode 3
     window.addEventListener('keydown', (e) => {
@@ -1654,6 +2610,7 @@
         if (k === 'd' || e.key === 'ArrowRight') keys.right = true;
         if (k === 'w' || e.key === 'ArrowUp') keys.gas = true;
         if (k === 's' || e.key === 'ArrowDown') keys.brake = true;
+        if (k === 'e') keys.lookRight = true;
         if (k === 'i') setSignal('left');
         if (k === 'o') setSignal('right');
         if (k === 'q') triggerWiper();
@@ -1669,6 +2626,7 @@
       if (k === 'd' || e.key === 'ArrowRight') keys.right = false;
       if (k === 'w' || e.key === 'ArrowUp') keys.gas = false;
       if (k === 's' || e.key === 'ArrowDown') keys.brake = false;
+      if (k === 'e') keys.lookRight = false;
     });
 
     // =========================================================================

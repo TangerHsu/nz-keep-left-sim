@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nz-keep-left-sim-v1';
+const CACHE_NAME = 'nz-keep-left-sim-v2';
 const ASSETS = [
   './',
   './index.html',
