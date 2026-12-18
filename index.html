@@ -370,25 +370,46 @@
     @keyframes blinkArrow { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.22; } }
     .blink-signal { animation: blinkArrow 0.55s infinite; }
 
-    /* 3-Column Tactile Cockpit */
-    .cockpit-grid {
-      display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: 6px;
-      align-items: stretch;
+    /* 2-Row Ergonomic Thumb Cockpit (Row 1: Stalks, Row 2: Steering & ACC Pedals) */
+    .acc-btn {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1.5px solid var(--success);
+      background: var(--background);
+      color: var(--success);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      transition: all 0.15s;
     }
-    .col-stalk {
-      grid-column: span 3;
+    .acc-btn.manual {
+      border-color: var(--border);
+      color: var(--muted-foreground);
+    }
+    .cockpit-stack {
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 6px;
+      gap: 8px;
+    }
+    .stalks-row {
+      display: grid;
+      grid-template-columns: 4fr 8fr;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .stalk-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 6px 7px;
       border-radius: 10px;
       background: var(--background);
       border: 1px solid var(--border);
     }
-    .col-stalk.right-stalk { border-color: var(--primary); border-width: 1.5px; }
+    .stalk-group.right-stalk {
+      border-color: var(--primary);
+      border-width: 1.5px;
+    }
     .stalk-label {
       font-size: 12px;
       font-weight: 800;
@@ -397,60 +418,71 @@
       white-space: nowrap;
     }
     .stalk-label.primary { color: var(--primary); }
-    .stalk-sub {
-      font-size: 12px;
-      text-align: center;
-      color: var(--muted-foreground);
-      white-space: nowrap;
+    .stalk-btn-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      flex: 1;
     }
     .stalk-btn {
       flex: 1;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--card);
-      padding: 9px 4px;
-      font-size: 12px;
-      font-weight: 800;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      white-space: nowrap;
-      transition: transform 0.08s;
-    }
-    .stalk-btn:active { transform: scale(0.95); }
-
-    .col-center {
-      grid-column: span 6;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .center-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      flex: 1;
-    }
-    .pedal-btn {
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--background);
-      padding: 13px 4px;
+      padding: 9px 6px;
       font-size: 13px;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 3px;
+      gap: 4px;
+      white-space: nowrap;
+      transition: transform 0.08s;
+    }
+    .stalk-btn:active { transform: scale(0.95); }
+
+    .drive-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .thumb-pad {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .pedal-btn {
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--background);
+      padding: 15px 6px;
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
       white-space: nowrap;
       touch-action: none;
-      transition: transform 0.06s, filter 0.06s;
+      transition: transform 0.06s, filter 0.06s, background 0.15s, border-color 0.15s;
     }
-    .pedal-btn.brake { border-color: var(--error); border-width: 1.5px; }
-    .pedal-btn.gas { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+    .pedal-btn.brake { border-color: var(--error); }
+    .pedal-btn.brake.hold-on {
+      background: var(--error);
+      color: #FFFFFF;
+      border-color: var(--error);
+    }
+    .pedal-btn.gas {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pedal-btn.gas.resume-pulse {
+      background: var(--success);
+      color: #FFFFFF;
+      border-color: var(--success);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.28);
+    }
     .pedal-btn:active, .pedal-btn.pressed { transform: scale(0.95); filter: brightness(0.9); }
 
     .cockpit-tip {
@@ -744,7 +776,7 @@
         </div>
       </div>
 
-      <!-- RHD Toyota Corolla Hybrid Cockpit Controls -->
+      <!-- RHD Corolla ACC Cockpit Controls (2-Row Thumb Ergonomics) -->
       <div class="card">
         <div class="inst-strip">
           <div class="inst-left mono">
@@ -753,58 +785,59 @@
             <span id="hudLaneStatus" style="font-family:inherit;font-weight:800;">靠左車道 ✅</span>
           </div>
           <div class="inst-right mono">
+            <button id="accToggle" onclick="toggleACC()" type="button" class="acc-btn">🚗 ACC 定速: 開</button>
             <span id="dashSigL" class="dash-chip dim">◀ 左燈</span>
             <span id="dashSigR" class="dash-chip dim">右燈 ▶</span>
             <span id="dashWiper" class="dash-chip dim">🌧️ 雨刷</span>
           </div>
         </div>
 
-        <div class="cockpit-grid">
-          <!-- LEFT STALK: WIPER -->
-          <div class="col-stalk">
-            <div class="stalk-label">左撥桿</div>
-            <button onclick="triggerWiper()" type="button" class="stalk-btn">
-              <span>🌧️ 雨刷</span>
-              <span class="desktop-only mono" style="color:var(--muted-foreground);">[Q]</span>
-            </button>
-            <div class="stalk-sub">別按錯！</div>
+        <div class="cockpit-stack">
+          <!-- ROW 1: REAL RHD STALKS (Left = Wiper, Right = Indicators) -->
+          <div class="stalks-row">
+            <div class="stalk-group">
+              <div class="stalk-label">左撥桿（別按錯）</div>
+              <button onclick="triggerWiper()" type="button" class="stalk-btn">
+                <span>🌧️ 雨刷</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[Q]</span>
+              </button>
+            </div>
+            <div class="stalk-group right-stalk">
+              <div class="stalk-label primary">右撥桿・方向燈（上推左／下壓右）</div>
+              <div class="stalk-btn-pair">
+                <button onclick="setSignal('left')" type="button" class="stalk-btn">
+                  <span>⬆️ 左燈</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[I]</span>
+                </button>
+                <button onclick="setSignal('right')" type="button" class="stalk-btn">
+                  <span>⬇️ 右燈</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[O]</span>
+                </button>
+              </div>
+            </div>
           </div>
 
-          <!-- CENTER: STEERING & PEDALS (Multi-touch enabled!) -->
-          <div class="col-center">
-            <div class="center-row">
+          <!-- ROW 2: BIG THUMB CONTROLS (Left Thumb = Steering, Right Thumb = Brake Hold / Cruise Go) -->
+          <div class="drive-row">
+            <div class="thumb-pad">
               <button id="btnSteerL" type="button" class="pedal-btn">
-                <span>⬅️ 靠左</span><span class="desktop-only">轉</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[A]</span>
+                <span>⬅️ 靠左</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[A]</span>
               </button>
               <button id="btnSteerR" type="button" class="pedal-btn">
-                <span>靠右</span><span class="desktop-only">轉</span><span>➡️</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[D]</span>
+                <span>靠右 ➡️</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[D]</span>
               </button>
             </div>
-            <div class="center-row">
+            <div class="thumb-pad">
               <button id="btnBrake" type="button" class="pedal-btn brake">
-                <span>🛑 煞車</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[S]</span>
+                <span id="btnBrakeLabel">🛑 煞停</span><span class="desktop-only mono" style="opacity:0.75;">[S]</span>
               </button>
               <button id="btnGas" type="button" class="pedal-btn gas">
-                <span>⛽ 油門</span><span class="desktop-only mono" style="opacity:0.85;">[W]</span>
+                <span id="btnGasLabel">🚀 加速</span><span class="desktop-only mono" style="opacity:0.85;">[W]</span>
               </button>
             </div>
-          </div>
-
-          <!-- RIGHT STALK: INDICATORS -->
-          <div class="col-stalk right-stalk">
-            <div class="stalk-label primary">右撥桿<span class="desktop-only">・方向燈</span></div>
-            <button onclick="setSignal('left')" type="button" class="stalk-btn">
-              <span>⬆️ <span class="desktop-only">打</span>左燈</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[I]</span>
-            </button>
-            <button onclick="setSignal('right')" type="button" class="stalk-btn">
-              <span>⬇️ <span class="desktop-only">打</span>右燈</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[O]</span>
-            </button>
           </div>
         </div>
 
         <div class="cockpit-tip">
-          <span>💡 <strong>口訣</strong>：人坐右邊靠中線、車身吃左邊；<strong>右撥桿上推＝左燈、下壓＝右燈</strong>（手機支援雙指同時按油門＋轉向）。</span>
-          <span class="desktop-only mono">鍵盤：WASD / 方向鍵 · I左燈 · O右燈 · Q雨刷</span>
+          <span>💡 <strong>ACC 定速已開</strong>：平時自動穩速巡航不超速，<strong>右手完全解放去打方向燈</strong>！遇圓環／單線橋按「🛑 煞停」自動駐車，輕點「🚀 起步」就恢復巡航。</span>
+          <span class="desktop-only mono">鍵盤：WASD / 方向鍵 · I左燈 · O右燈 · Q雨刷 · E看右邊</span>
         </div>
       </div>
     </section>
@@ -1181,8 +1214,10 @@
         bridgeWaitTimer: 0,
         roadCurve: 0,
         curveTarget: 0,
+        brakeHold: false,
         finishShown: false
       };
+      sim.speed = st.isRoundabout3D ? 22 : Math.round(st.speedLimit * 0.72);
       if (st.isRoundabout3D) {
         initRoundabout3D();
       } else {
@@ -1194,7 +1229,72 @@
       document.getElementById('hudLimit').textContent = st.speedLimit;
       renderStagePills();
       renderRbMissionBar();
+      updateACCUI();
       updateDriveHUD();
+    }
+
+    let accMode = true;
+    try {
+      const savedAcc = localStorage.getItem('nz_sim_acc');
+      if (savedAcc === 'off') accMode = false;
+    } catch (_) {}
+
+    function updateACCUI() {
+      const btn = document.getElementById('accToggle');
+      if (!btn) return;
+      btn.textContent = accMode ? '🚗 ACC 定速: 開' : '🦶 手動油門';
+      btn.classList.toggle('manual', !accMode);
+    }
+
+    function toggleACC() {
+      accMode = !accMode;
+      if (sim) sim.brakeHold = false;
+      try { localStorage.setItem('nz_sim_acc', accMode ? 'on' : 'off'); } catch (_) {}
+      sfxTick();
+      updateACCUI();
+      updateDriveHUD();
+      showToast(accMode ? '🚗 已開啟 ACC 自動定速（放開即穩速巡航、煞停自動駐車）' : '🦶 已切換手動油門（柔和加減速模式）', 'info');
+    }
+
+    function applySpeedControl(dt, cruiseTarget, maxSpd) {
+      if (accMode) {
+        if (keys.brake) {
+          sim.speed = Math.max(0, sim.speed - 56 * dt);
+          if (sim.speed <= 5) {
+            sim.speed = 0;
+            if (!sim.brakeHold) {
+              sim.brakeHold = true;
+              sfxTick();
+            }
+          }
+        } else if (keys.gas) {
+          if (sim.brakeHold) {
+            sim.brakeHold = false;
+            sim.speed = Math.max(sim.speed, 10);
+            sfxTick();
+          }
+          sim.speed = Math.min(maxSpd, sim.speed + 17 * dt);
+        } else {
+          if (sim.brakeHold) {
+            sim.speed = 0;
+          } else {
+            // Smoothly hold safe ACC cruise target!
+            const diff = cruiseTarget - sim.speed;
+            if (Math.abs(diff) < 0.5) {
+              sim.speed = cruiseTarget;
+            } else if (diff > 0) {
+              sim.speed = Math.min(cruiseTarget, sim.speed + 18 * dt);
+            } else {
+              sim.speed = Math.max(cruiseTarget, sim.speed - 14 * dt);
+            }
+          }
+        }
+      } else {
+        sim.brakeHold = false;
+        if (keys.gas) sim.speed = Math.min(maxSpd, sim.speed + 20 * dt);
+        else if (keys.brake) sim.speed = Math.max(0, sim.speed - 58 * dt);
+        else if (sim.speed > 0) sim.speed = Math.max(0, sim.speed - 3.5 * dt);
+      }
     }
 
     function resetStage() { initStage(curStageIdx); }
@@ -1273,7 +1373,10 @@
       document.getElementById('missionProgress').textContent = pct + '%';
 
       const laneEl = document.getElementById('hudLaneStatus');
-      if (st.isRoundabout3D && rb) {
+      if (sim.brakeHold) {
+        laneEl.textContent = '🅿️ 煞停駐車中（按起步恢復）';
+        laneEl.style.color = 'var(--warning)';
+      } else if (st.isRoundabout3D && rb) {
         laneEl.textContent = rb.statusLabel;
         laneEl.style.color = rb.statusColor;
       } else if (sim.carX <= -0.06 && sim.carX >= -0.96) {
@@ -1285,6 +1388,17 @@
       } else {
         laneEl.textContent = '⚠️ 偏出左路肩！';
         laneEl.style.color = 'var(--warning)';
+      }
+
+      const bBtn = document.getElementById('btnBrake');
+      const gBtn = document.getElementById('btnGas');
+      const bLbl = document.getElementById('btnBrakeLabel');
+      const gLbl = document.getElementById('btnGasLabel');
+      if (bBtn && gBtn && bLbl && gLbl) {
+        bBtn.classList.toggle('hold-on', !!sim.brakeHold);
+        gBtn.classList.toggle('resume-pulse', !!sim.brakeHold);
+        bLbl.textContent = sim.brakeHold ? '🅿️ 駐車中' : (accMode ? '🛑 煞停' : '🛑 煞車');
+        gLbl.textContent = sim.brakeHold ? '🚀 起步' : (accMode ? '🚀 加速' : '⛽ 油門');
       }
 
       const lEl = document.getElementById('dashSigL');
@@ -1403,33 +1517,36 @@
       if (!rb) return;
       const m = RB_MISSIONS[curRbMissionIdx];
 
-      // 1. Speed physics (responsive throttle & crisp braking)
-      const inRing = Math.hypot(rb.x, rb.y) < RB_OUT + 1.5;
-      const maxSpd = inRing ? 40 : 58;
-      if (keys.gas) {
-        sim.speed = Math.min(maxSpd, sim.speed + 38 * dt);
-      } else if (keys.brake) {
-        sim.speed = Math.max(0, sim.speed - 68 * dt);
+      // 1. Speed physics via Corolla ACC Auto-Cruise + Brake Hold
+      const distFromCenter = Math.hypot(rb.x, rb.y);
+      const inRing = distFromCenter < RB_OUT + 1.5;
+      const maxSpd = inRing ? 38 : 54;
+      let cruiseTarget = 24;
+      if (!rb.enteredRing) {
+        // Approach smoothly, gently slow as you near the Give Way line!
+        cruiseTarget = rb.y >= -25.5 ? 16 : 24;
+      } else if (distFromCenter > RB_OUT + 1.5) {
+        // Exiting down an exit arm
+        cruiseTarget = 34;
       } else {
-        // Natural rolling resistance so car slows smoothly toward Give Way line
-        const drag = sim.speed > 14 ? 9.5 : 5.5;
-        sim.speed = Math.max(0, sim.speed - drag * dt);
+        // Inside the roundabout ring: comfortable steady pace
+        cruiseTarget = 23;
       }
+      applySpeedControl(dt, cruiseTarget, maxSpd);
 
-      // 2. Realistic steering with self-centering
+      // 2. Smooth, controllable steering with progressive self-centering
       const steerInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
       if (steerInput !== 0) {
-        rb.steer = Math.max(-0.62, Math.min(0.62, rb.steer + steerInput * 2.4 * dt));
+        rb.steer = Math.max(-0.52, Math.min(0.52, rb.steer + steerInput * 1.85 * dt));
       } else {
-        // Smooth self-centering proportional to speed
-        const centerRate = 2.6 + (sim.speed / 30) * 2.0;
+        const centerRate = 2.4 + (sim.speed / 30) * 1.8;
         if (Math.abs(rb.steer) < centerRate * dt) rb.steer = 0;
         else rb.steer -= Math.sign(rb.steer) * centerRate * dt;
       }
 
       const vMps = sim.speed / 3.6;
       if (vMps > 0.15) {
-        const turnRate = (vMps / 4.2) * Math.sin(rb.steer) * 1.55;
+        const turnRate = (vMps / 4.6) * Math.sin(rb.steer) * 1.18;
         rb.h += turnRate * dt;
       }
 
@@ -2191,14 +2308,10 @@
         return;
       }
 
-      // Acceleration / Braking
-      const maxSpd = st.speedLimit + 28;
-      if (keys.gas) sim.speed = Math.min(maxSpd, sim.speed + 42 * dt);
-      else if (keys.brake) sim.speed = Math.max(0, sim.speed - 75 * dt);
-      else {
-        // Gentle cruise drag toward comfortable minimum unless stopped
-        if (sim.speed > 18) sim.speed = Math.max(18, sim.speed - 8 * dt);
-      }
+      // Corolla ACC Auto-Cruise + Brake Hold (safe cruise just below speedLimit!)
+      const maxSpd = st.speedLimit + 24;
+      const cruiseTarget = Math.round(st.speedLimit * 0.88);
+      applySpeedControl(dt, cruiseTarget, maxSpd);
 
       // Road curve gentle drift
       if (Math.sin(sim.dist * 0.008) > 0.35) sim.curveTarget = 0.28;
@@ -2574,6 +2687,14 @@
     }
 
     // Bind Hold Buttons for Steering, Pedals & Look-Right Glance
+    function releaseBrakeHold() {
+      if (accMode && sim && sim.running && sim.brakeHold) {
+        sim.brakeHold = false;
+        sim.speed = Math.max(sim.speed, 10);
+        sfxTick();
+        updateDriveHUD();
+      }
+    }
     function bindHold(btnId, keyName) {
       const el = document.getElementById(btnId);
       if (!el) return;
@@ -2583,6 +2704,7 @@
           try { el.setPointerCapture(e.pointerId); } catch (_) {}
         }
         keys[keyName] = true;
+        if (keyName === 'gas') releaseBrakeHold();
         el.classList.add('pressed');
       };
       const up = (e) => {
@@ -2608,7 +2730,7 @@
       if (activeMode === 'drive') {
         if (k === 'a' || e.key === 'ArrowLeft') keys.left = true;
         if (k === 'd' || e.key === 'ArrowRight') keys.right = true;
-        if (k === 'w' || e.key === 'ArrowUp') keys.gas = true;
+        if (k === 'w' || e.key === 'ArrowUp') { keys.gas = true; releaseBrakeHold(); }
         if (k === 's' || e.key === 'ArrowDown') keys.brake = true;
         if (k === 'e') keys.lookRight = true;
         if (k === 'i') setSignal('left');
