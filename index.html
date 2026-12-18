@@ -1,0 +1,2243 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#219EBC" />
+  <meta name="apple-mobile-web-app-title" content="NZ 右駕模擬" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>紐西蘭靠左行駛（右駕）實戰模擬器｜NZ Keep-Left Sim</title>
+  <style>
+    :root {
+      --background: #F4F9FC;
+      --card: #FFFFFF;
+      --foreground: #023047;
+      --muted-foreground: #527182;
+      --border: #D4E4EE;
+      --primary: #219EBC;
+      --primary-foreground: #FFFFFF;
+      --success: #16A34A;
+      --warning: #D97706;
+      --error: #DC2626;
+      --shadow: 0 2px 10px rgba(2, 48, 71, 0.06);
+    }
+    html[data-theme="dark"] {
+      --background: #0B1520;
+      --card: #122130;
+      --foreground: #F1F5F9;
+      --muted-foreground: #94A3B8;
+      --border: #23384C;
+      --primary: #38BDF8;
+      --primary-foreground: #062236;
+      --success: #22C55E;
+      --warning: #FBBF24;
+      --error: #F87171;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      touch-action: none;
+    }
+    .hidden { display: none !important; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    .app-shell {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 10px 12px calc(16px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Header */
+    .top-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+    .badge-primary {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      font-weight: 700;
+    }
+    .badge-subtle {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted-foreground);
+      font-weight: 500;
+    }
+    .app-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-chip {
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: opacity 0.15s;
+    }
+    .btn-chip:active { opacity: 0.75; }
+
+    /* Mode Tabs */
+    .mode-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 4px;
+      border-radius: 13px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .mode-tab {
+      padding: 9px 6px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+    .mode-tab.active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      box-shadow: 0 2px 6px rgba(33, 158, 188, 0.25);
+    }
+
+    /* Cards & Panels */
+    .panel { display: flex; flex-direction: column; gap: 10px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+    }
+    .row-between {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill-btn {
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--background);
+      color: var(--muted-foreground);
+      transition: all 0.15s;
+    }
+    .pill-btn.active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pill-btn.solved {
+      color: var(--success);
+      border-color: var(--success);
+    }
+
+    .stat-pill {
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: var(--background);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .mission-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--background);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .mission-title { font-weight: 800; color: var(--foreground); }
+    .mission-hint { color: var(--muted-foreground); margin-top: 2px; }
+    .mission-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .btn-reset {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Canvas Stage */
+    .stage-wrap {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+    #driveCanvas { height: 255px; }
+    .drive-toast {
+      pointer-events: none;
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--card);
+      border: 2px solid var(--border);
+      color: var(--foreground);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .stage-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(2, 20, 34, 0.74);
+    }
+    .overlay-card {
+      width: 100%;
+      max-width: 340px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .overlay-icon { font-size: 32px; line-height: 1; }
+    .overlay-title { margin: 0; font-size: 16px; font-weight: 800; }
+    .overlay-desc { margin: 0; font-size: 12px; color: var(--muted-foreground); }
+    .overlay-stats { display: flex; justify-content: center; gap: 8px; font-size: 12px; }
+    .overlay-actions { display: flex; justify-content: center; gap: 8px; padding-top: 4px; }
+    .btn-primary {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: none;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .btn-outline {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--background);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Instrument Strip */
+    .inst-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 9px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .inst-left, .inst-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .limit-ring {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 2px solid var(--error);
+      font-weight: 800;
+    }
+    .dash-chip {
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .dash-chip.dim { opacity: 0.32; }
+    .dash-chip.sig-on {
+      border-color: var(--success);
+      color: var(--success);
+      font-weight: 800;
+      opacity: 1;
+    }
+    .dash-chip.wiper-on {
+      border-color: var(--warning);
+      color: var(--warning);
+      font-weight: 800;
+      opacity: 1;
+    }
+    @keyframes blinkArrow { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.22; } }
+    .blink-signal { animation: blinkArrow 0.55s infinite; }
+
+    /* 3-Column Tactile Cockpit */
+    .cockpit-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 6px;
+      align-items: stretch;
+    }
+    .col-stalk {
+      grid-column: span 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 10px;
+      background: var(--background);
+      border: 1px solid var(--border);
+    }
+    .col-stalk.right-stalk { border-color: var(--primary); border-width: 1.5px; }
+    .stalk-label {
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      color: var(--muted-foreground);
+      white-space: nowrap;
+    }
+    .stalk-label.primary { color: var(--primary); }
+    .stalk-sub {
+      font-size: 12px;
+      text-align: center;
+      color: var(--muted-foreground);
+      white-space: nowrap;
+    }
+    .stalk-btn {
+      flex: 1;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      padding: 9px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      white-space: nowrap;
+      transition: transform 0.08s;
+    }
+    .stalk-btn:active { transform: scale(0.95); }
+
+    .col-center {
+      grid-column: span 6;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .center-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      flex: 1;
+    }
+    .pedal-btn {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--background);
+      padding: 13px 4px;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      white-space: nowrap;
+      touch-action: none;
+      transition: transform 0.06s, filter 0.06s;
+    }
+    .pedal-btn.brake { border-color: var(--error); border-width: 1.5px; }
+    .pedal-btn.gas { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+    .pedal-btn:active, .pedal-btn.pressed { transform: scale(0.95); filter: brightness(0.9); }
+
+    .cockpit-tip {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted-foreground);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .desktop-only { display: none; }
+
+    /* Mode 2: Intersection Lab */
+    .inter-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    #interCanvas {
+      height: 275px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-top: 8px;
+    }
+    .inter-tag {
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--background);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 12px;
+    }
+    .inter-title { margin: 0; font-size: 16px; font-weight: 800; }
+    .inter-desc { margin: 6px 0 10px; font-size: 13px; color: var(--muted-foreground); }
+    .choices-list { display: flex; flex-direction: column; gap: 8px; }
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--background);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.4;
+      transition: border-color 0.15s;
+    }
+    .choice-btn:active { border-color: var(--primary); }
+    .inter-feedback {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--background);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .fb-title { font-weight: 800; margin-bottom: 4px; }
+    .fb-title.good { color: var(--success); }
+    .fb-title.bad { color: var(--error); }
+    .fb-body { color: var(--foreground); }
+    .inter-nav {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Mode 3: Reflex Challenge */
+    .rf-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .rf-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .rf-stat-box {
+      border-radius: 10px;
+      background: var(--background);
+      border: 1px solid var(--border);
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 12px;
+    }
+    .rf-stat-val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    .rf-stat-val.primary { color: var(--primary); }
+    .rf-prompt-box {
+      border-radius: 12px;
+      background: var(--background);
+      border: 1px solid var(--border);
+      padding: 18px 12px;
+      text-align: center;
+      min-height: 122px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .rf-emoji { font-size: 32px; line-height: 1; }
+    .rf-prompt { font-size: 17px; font-weight: 800; }
+    .rf-sub { font-size: 12px; color: var(--muted-foreground); }
+    .rf-controls {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 10px;
+      align-items: center;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+    .rf-col { grid-column: span 4; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+    .rf-btn-wipe {
+      width: 100%;
+      padding: 20px 6px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--background);
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .rf-btn-sig {
+      width: 100%;
+      padding: 12px 6px;
+      border-radius: 12px;
+      border: 2px solid var(--primary);
+      background: var(--background);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .wheel-svg { width: 88px; height: 88px; }
+
+    /* Responsive Desktop Enhancements */
+    @media (min-width: 640px) {
+      .app-shell { padding: 14px 18px 24px; gap: 12px; }
+      .app-title { font-size: 21px; }
+      .desktop-only { display: inline; }
+      #driveCanvas { height: 330px; }
+      #interCanvas { height: 310px; }
+      .cockpit-grid { gap: 10px; }
+      .col-stalk { padding: 8px; gap: 8px; }
+      .pedal-btn { font-size: 14px; padding: 13px 10px; }
+      .wheel-svg { width: 112px; height: 112px; }
+    }
+    @media (min-width: 900px) {
+      .inter-grid { grid-template-columns: 7fr 5fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div>
+        <div class="badges">
+          <span class="badge-primary">🥝 NZ KEEP-LEFT SIM</span>
+          <span class="badge-subtle">右駕自排特訓 · ✈️ 支援離線遊玩</span>
+        </div>
+        <h1 class="app-title">紐西蘭靠左行駛（右駕）實戰模擬器</h1>
+      </div>
+      <div class="header-actions">
+        <button id="themeToggle" onclick="toggleTheme()" type="button" class="btn-chip">🌙 深色</button>
+        <button id="soundToggle" onclick="toggleSound()" type="button" class="btn-chip">🔊 音效開</button>
+      </div>
+    </header>
+
+    <!-- Mode Switcher Tabs -->
+    <nav class="mode-nav">
+      <button id="tab-drive" onclick="switchMode('drive')" type="button" class="mode-tab active">🚗 實境駕駛</button>
+      <button id="tab-inter" onclick="switchMode('inter')" type="button" class="mode-tab">🧭 路口軌跡</button>
+      <button id="tab-reflex" onclick="switchMode('reflex')" type="button" class="mode-tab">🖐️ 撥桿快打</button>
+    </nav>
+
+    <!-- MODE 1: 2.5D FIRST-PERSON RHD DRIVING SIMULATOR -->
+    <section id="panel-drive" class="panel">
+      <div class="card">
+        <div class="row-between">
+          <div class="pills-wrap" id="stagePills"></div>
+          <div class="pills-wrap mono">
+            <span class="stat-pill">分數 <strong id="hudScore">100</strong></span>
+            <span class="stat-pill">晴天雨刷 <strong id="hudWiperFails">0</strong></span>
+          </div>
+        </div>
+        <div class="mission-box">
+          <div>
+            <div class="mission-title" id="missionTitle">載入關卡中...</div>
+            <div class="mission-hint" id="missionHint"></div>
+          </div>
+          <div class="mission-right">
+            <span id="missionProgress" class="stat-pill mono" style="font-weight:800;">0%</span>
+            <button onclick="resetStage()" type="button" class="btn-reset">↺ 重開</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2.5D Road Canvas -->
+      <div class="stage-wrap">
+        <canvas id="driveCanvas"></canvas>
+        <div id="driveToast" class="drive-toast"></div>
+        <div id="stageOverlay" class="stage-overlay hidden">
+          <div class="overlay-card">
+            <div id="overlayIcon" class="overlay-icon">🎉</div>
+            <h3 id="overlayTitle" class="overlay-title">關卡通過！</h3>
+            <p id="overlayDesc" class="overlay-desc"></p>
+            <div id="overlayStats" class="overlay-stats mono"></div>
+            <div class="overlay-actions">
+              <button onclick="resetStage()" type="button" class="btn-outline">再練一次</button>
+              <button id="overlayNextBtn" onclick="nextStage()" type="button" class="btn-primary">下一關 ➔</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RHD Toyota Corolla Hybrid Cockpit Controls -->
+      <div class="card">
+        <div class="inst-strip">
+          <div class="inst-left mono">
+            <span>時速 <strong id="hudSpeed" style="font-size:15px;">0</strong> km/h</span>
+            <span>速限 <span id="hudLimit" class="limit-ring">50</span></span>
+            <span id="hudLaneStatus" style="font-family:inherit;font-weight:800;">靠左車道 ✅</span>
+          </div>
+          <div class="inst-right mono">
+            <span id="dashSigL" class="dash-chip dim">◀ 左燈</span>
+            <span id="dashSigR" class="dash-chip dim">右燈 ▶</span>
+            <span id="dashWiper" class="dash-chip dim">🌧️ 雨刷</span>
+          </div>
+        </div>
+
+        <div class="cockpit-grid">
+          <!-- LEFT STALK: WIPER -->
+          <div class="col-stalk">
+            <div class="stalk-label">左撥桿</div>
+            <button onclick="triggerWiper()" type="button" class="stalk-btn">
+              <span>🌧️ 雨刷</span>
+              <span class="desktop-only mono" style="color:var(--muted-foreground);">[Q]</span>
+            </button>
+            <div class="stalk-sub">別按錯！</div>
+          </div>
+
+          <!-- CENTER: STEERING & PEDALS (Multi-touch enabled!) -->
+          <div class="col-center">
+            <div class="center-row">
+              <button id="btnSteerL" type="button" class="pedal-btn">
+                <span>⬅️ 靠左</span><span class="desktop-only">轉</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[A]</span>
+              </button>
+              <button id="btnSteerR" type="button" class="pedal-btn">
+                <span>靠右</span><span class="desktop-only">轉</span><span>➡️</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[D]</span>
+              </button>
+            </div>
+            <div class="center-row">
+              <button id="btnBrake" type="button" class="pedal-btn brake">
+                <span>🛑 煞車</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[S]</span>
+              </button>
+              <button id="btnGas" type="button" class="pedal-btn gas">
+                <span>⛽ 油門</span><span class="desktop-only mono" style="opacity:0.85;">[W]</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- RIGHT STALK: INDICATORS -->
+          <div class="col-stalk right-stalk">
+            <div class="stalk-label primary">右撥桿<span class="desktop-only">・方向燈</span></div>
+            <button onclick="setSignal('left')" type="button" class="stalk-btn">
+              <span>⬆️ <span class="desktop-only">打</span>左燈</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[I]</span>
+            </button>
+            <button onclick="setSignal('right')" type="button" class="stalk-btn">
+              <span>⬇️ <span class="desktop-only">打</span>右燈</span><span class="desktop-only mono" style="color:var(--muted-foreground);">[O]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="cockpit-tip">
+          <span>💡 <strong>口訣</strong>：人坐右邊靠中線、車身吃左邊；<strong>右撥桿上推＝左燈、下壓＝右燈</strong>（手機支援雙指同時按油門＋轉向）。</span>
+          <span class="desktop-only mono">鍵盤：WASD / 方向鍵 · I左燈 · O右燈 · Q雨刷</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODE 2: TOP-DOWN INTERSECTION TRAJECTORY & GIVE-WAY LAB -->
+    <section id="panel-inter" class="panel hidden">
+      <div class="card row-between">
+        <div class="pills-wrap" id="interPills"></div>
+        <span id="interScoreBadge" class="stat-pill mono">已完成 0 / 8</span>
+      </div>
+
+      <div class="inter-grid">
+        <div class="card">
+          <div class="row-between">
+            <span id="interTag" class="inter-tag"></span>
+            <span style="font-size:12px;color:var(--muted-foreground);">點選項即播動畫軌跡</span>
+          </div>
+          <canvas id="interCanvas"></canvas>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <h2 id="interTitle" class="inter-title"></h2>
+            <p id="interDesc" class="inter-desc"></p>
+            <div id="interChoices" class="choices-list"></div>
+            <div id="interFeedback" class="inter-feedback hidden"></div>
+          </div>
+          <div class="inter-nav">
+            <button onclick="prevInter()" type="button" class="btn-outline">‹ 上一題</button>
+            <button onclick="nextInter()" type="button" class="btn-primary">下一題 ›</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODE 3: 30-SECOND RHD STALK REFLEX DRILL -->
+    <section id="panel-reflex" class="panel hidden">
+      <div class="card">
+        <div class="rf-header">
+          <div>
+            <h2 style="margin:0;font-size:16px;font-weight:800;">🖐️ 30 秒右駕撥桿反射特訓（專治大晴天刷雨刷！）</h2>
+            <div style="font-size:12px;color:var(--muted-foreground);margin-top:3px;">
+              左撥桿＝雨刷<span class="desktop-only"> [Q]</span>｜右撥桿上推＝左轉燈<span class="desktop-only"> [I]</span>｜右撥桿下壓＝右轉燈<span class="desktop-only"> [O]</span>
+            </div>
+          </div>
+          <button id="reflexStartBtn" onclick="startReflex()" type="button" class="btn-primary">▶ 開始 30 秒挑戰</button>
+        </div>
+
+        <div class="rf-stats mono">
+          <div class="rf-stat-box">
+            <div style="font-family:inherit;color:var(--muted-foreground);">剩餘時間</div>
+            <div id="rfTime" class="rf-stat-val">30.0s</div>
+          </div>
+          <div class="rf-stat-box">
+            <div style="font-family:inherit;color:var(--muted-foreground);">連擊 Combo</div>
+            <div id="rfCombo" class="rf-stat-val primary">0</div>
+          </div>
+          <div class="rf-stat-box">
+            <div style="font-family:inherit;color:var(--muted-foreground);">正確數</div>
+            <div id="rfScore" class="rf-stat-val">0</div>
+          </div>
+          <div class="rf-stat-box">
+            <div style="font-family:inherit;color:var(--muted-foreground);">誤刷雨刷</div>
+            <div id="rfDryWipe" class="rf-stat-val">0</div>
+          </div>
+        </div>
+
+        <div id="rfPromptBox" class="rf-prompt-box">
+          <div id="rfEmoji" class="rf-emoji">🥝</div>
+          <div id="rfPrompt" class="rf-prompt">按下「開始 30 秒挑戰」測試你的右駕肌肉記憶！</div>
+          <div id="rfSub" class="rf-sub">✈️ 搭機飛往紐西蘭前也能離線跟旅伴輪流 PK！</div>
+        </div>
+
+        <div class="rf-controls">
+          <div class="rf-col">
+            <div class="stalk-label">左撥桿<span class="desktop-only"> [Q]</span></div>
+            <button onclick="answerReflex('wiper')" type="button" class="rf-btn-wipe stalk-btn">
+              <span style="font-size:22px;">🌧️</span>
+              <span>開雨刷</span>
+            </button>
+          </div>
+          <div class="rf-col">
+            <svg viewBox="0 0 120 120" class="wheel-svg" aria-label="右駕方向盤示意">
+              <circle cx="60" cy="60" r="46" fill="none" stroke="var(--foreground)" stroke-opacity="0.75" stroke-width="10" />
+              <circle cx="60" cy="60" r="15" fill="var(--card)" stroke="var(--foreground)" stroke-opacity="0.75" stroke-width="3" />
+              <line x1="16" y1="60" x2="45" y2="60" stroke="var(--foreground)" stroke-opacity="0.75" stroke-width="7" stroke-linecap="round" />
+              <line x1="75" y1="60" x2="104" y2="60" stroke="var(--foreground)" stroke-opacity="0.75" stroke-width="7" stroke-linecap="round" />
+              <line x1="60" y1="75" x2="60" y2="103" stroke="var(--foreground)" stroke-opacity="0.75" stroke-width="7" stroke-linecap="round" />
+              <text x="60" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="var(--primary)">RHD</text>
+            </svg>
+            <div style="font-size:12px;color:var(--muted-foreground);">日系右駕盤</div>
+          </div>
+          <div class="rf-col">
+            <div class="stalk-label primary">右撥桿（燈）</div>
+            <button onclick="answerReflex('left')" type="button" class="rf-btn-sig stalk-btn">⬆️ 左燈<span class="desktop-only"> [I]</span></button>
+            <button onclick="answerReflex('right')" type="button" class="rf-btn-sig stalk-btn">⬇️ 右燈<span class="desktop-only"> [O]</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+// =========================================================================
+    // AUDIO SYNTHESIZER (Zero external audio files — crisp Web Audio API)
+    // =========================================================================
+    let soundOn = true;
+    let audioCtx = null;
+
+    function getAudio() {
+      if (!soundOn) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playTone(freq, dur, type = 'sine', vol = 0.08) {
+      const ctx = getAudio();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + dur);
+    }
+
+    function sfxTick() { playTone(760, 0.04, 'triangle', 0.06); }
+    function sfxWiper() { playTone(210, 0.14, 'sawtooth', 0.05); setTimeout(() => playTone(185, 0.14, 'sawtooth', 0.04), 170); }
+    function sfxGood() { playTone(587, 0.09, 'sine', 0.09); setTimeout(() => playTone(880, 0.14, 'sine', 0.09), 90); }
+    function sfxWarn() { playTone(220, 0.16, 'square', 0.07); setTimeout(() => playTone(165, 0.2, 'square', 0.07), 150); }
+    function sfxWin() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.14, 'sine', 0.09), i * 95)); }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('soundToggle').textContent = soundOn ? '🔊 音效開' : '🔇 靜音';
+      if (soundOn) sfxTick();
+    }
+
+    // =========================================================================
+    // THEME COLORS HELPER (Live light/dark sync for Canvas)
+    // =========================================================================
+    function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem('nz_sim_theme'); } catch (e) {}
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const mode = saved || (prefersDark ? 'dark' : 'light');
+      applyTheme(mode);
+    }
+    function applyTheme(mode) {
+      document.documentElement.setAttribute('data-theme', mode);
+      const btn = document.getElementById('themeToggle');
+      if (btn) btn.textContent = mode === 'dark' ? '☀️ 淺色' : '🌙 深色';
+      try { localStorage.setItem('nz_sim_theme', mode); } catch (e) {}
+      if (typeof drawDrive === 'function' && activeMode === 'drive') drawDrive();
+      if (typeof drawInter === 'function' && activeMode === 'inter') drawInter();
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+      sfxTick();
+    }
+
+    function fillRR(ctx, x, y, w, h, r) {
+      if (ctx.roundRect) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+        return;
+      }
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function getThemeColors() {
+      const cs = getComputedStyle(document.documentElement);
+      const get = (v, fb) => cs.getPropertyValue(v).trim() || fb;
+      const isLight = (document.documentElement.getAttribute('data-theme') || 'light') !== 'dark';
+      return {
+        isLight,
+        bg: get('--background', '#0f172a'),
+        card: get('--card', '#1e293b'),
+        fg: get('--foreground', '#f8fafc'),
+        muted: get('--muted-foreground', '#94a3b8'),
+        border: get('--border', '#334155'),
+        primary: get('--primary', '#219EBC'),
+        success: get('--success', '#22c55e'),
+        warning: get('--warning', '#f59e0b'),
+        error: get('--error', '#ef4444'),
+        skyTop: isLight ? '#5FA8D3' : '#0B253A',
+        skyBot: isLight ? '#CBE8F6' : '#1E4A68',
+        grassA: isLight ? '#6BA368' : '#264429',
+        grassB: isLight ? '#5E965B' : '#1F3A22',
+        road: isLight ? '#3B4650' : '#2C353D',
+        roadEdge: '#E2E8F0',
+        dash: '#FFFFFF'
+      };
+    }
+
+    // =========================================================================
+    // MODE SWITCHER
+    // =========================================================================
+    let activeMode = 'drive';
+    function switchMode(mode) {
+      activeMode = mode;
+      ['drive', 'inter', 'reflex'].forEach(m => {
+        const panel = document.getElementById('panel-' + m);
+        const tab = document.getElementById('tab-' + m);
+        const on = m === mode;
+        panel.classList.toggle('hidden', !on);
+        tab.className = on ? 'mode-tab active' : 'mode-tab';
+      });
+      if (mode === 'drive') resizeDriveCanvas();
+      if (mode === 'inter') { resizeInterCanvas(); drawInter(); }
+    }
+
+    // =========================================================================
+    // MODE 1: 2.5D FIRST-PERSON RHD DRIVING SIMULATOR
+    // =========================================================================
+    const STAGES = [
+      {
+        id: 0, short: '1. 基督城出發', speedLimit: 50, targetDist: 1000,
+        title: 'Stage 1｜基督城機場出發（Memorial Ave 50 km/h）',
+        hint: '保持車身在「左側車道」（白虛線在你右方），並在提示時用「右撥桿」打左／右方向燈，別誤刷雨刷！',
+        events: [
+          { dist: 260, type: 'signal', dir: 'left', done: false, label: '前方提示：請用「右撥桿」打左方向燈（上推 / [I]）！' },
+          { dist: 620, type: 'signal', dir: 'right', done: false, label: '前方變換車道：請用「右撥桿」打右方向燈（下壓 / [O]）！' }
+        ],
+        hasOncoming: true, hasSheep: false, bridgeAt: null, roundaboutAt: null
+      },
+      {
+        id: 1, short: '2. 機場大圓環', speedLimit: 50, targetDist: 950,
+        title: 'Stage 2｜基督城圓環實戰（順時針・禮讓右側）',
+        hint: '開到圓環入口（450m）先減速觀察右側來車，右側清空時通過，並在出圓環前打「左方向燈」！',
+        events: [
+          { dist: 380, type: 'roundabout_yield', done: false, label: '接近圓環！減速至 25 km/h 以下並禮讓右側來車！' },
+          { dist: 660, type: 'signal', dir: 'left', done: false, label: '準備離開圓環！請用「右撥桿」打左方向燈 [I]！' }
+        ],
+        hasOncoming: true, hasSheep: false, bridgeAt: null, roundaboutAt: 470
+      },
+      {
+        id: 2, short: '3. SH1 奧瑪魯', speedLimit: 100, targetDist: 1400,
+        title: 'Stage 3｜SH1 南下奧瑪魯（100 km/h 靠左巡航）',
+        hint: '加速至 70–100 km/h 保持靠左行駛！右側對向車速很快切勿越線，且勿超過 108 km/h 防測速罰單！',
+        events: [
+          { dist: 500, type: 'keep_left_speed', done: false, label: 'Passing Lane 超車道！保持靠左、時速維持 65–100 km/h！' },
+          { dist: 1000, type: 'signal', dir: 'left', done: false, label: '準備下交流道往奧瑪魯：請用右撥桿打左燈 [I]！' }
+        ],
+        hasOncoming: true, hasSheep: true, bridgeAt: null, roundaboutAt: null
+      },
+      {
+        id: 3, short: '4. 單線橋禮讓', speedLimit: 70, targetDist: 1100,
+        title: 'Stage 4｜南島單線橋（One Lane Bridge・小紅箭頭禮讓）',
+        hint: '前方單線橋為「小紅箭頭（須禮讓）」！550m 處有對向露營車正在過橋，請減速煞停至 10 km/h 以下禮讓！',
+        events: [
+          { dist: 460, type: 'bridge_yield', done: false, label: '🔴 小紅箭頭單線橋！對向露營車上橋中，請煞車禮讓！' }
+        ],
+        hasOncoming: true, hasSheep: true, bridgeAt: 560, roundaboutAt: null
+      },
+      {
+        id: 4, short: '5. SH80 庫克山', speedLimit: 80, targetDist: 1200,
+        title: 'Stage 5｜SH80 庫克山終極考驗（右轉防逆向＋陣雨雨刷）',
+        hint: '留意路邊綿羊與對向車！本關會有真陣雨（這時才能開左撥桿雨刷！）＋終點前右轉進左側車道！',
+        events: [
+          { dist: 380, type: 'rain_wiper', done: false, label: '🌧️ 山區突然下雨！快按「左撥桿雨刷 [Q]」清除雨滴！' },
+          { dist: 860, type: 'signal', dir: 'right', done: false, label: '前方右轉進 Mt Cook Airport：打右燈 [O] 並維持靠左！' }
+        ],
+        hasOncoming: true, hasSheep: true, bridgeAt: null, roundaboutAt: null
+      }
+    ];
+
+    let curStageIdx = 0;
+    let sim = {};
+    const keys = { left: false, right: false, gas: false, brake: false };
+    let driveCanvas, dctx;
+    let lastTime = 0;
+    let signalBlinkTimer = 0;
+    let toastTimeout = null;
+
+    function showToast(msg, tone = 'info') {
+      const el = document.getElementById('driveToast');
+      el.textContent = msg;
+      el.style.borderColor = tone === 'good' ? 'var(--success)' : tone === 'bad' ? 'var(--error)' : tone === 'warn' ? 'var(--warning)' : 'var(--border)';
+      el.style.opacity = '1';
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => { el.style.opacity = '0'; }, 2400);
+    }
+
+    function initStage(idx) {
+      curStageIdx = idx;
+      const st = STAGES[idx];
+      st.events.forEach(e => { e.done = false; e.prompted = false; });
+      sim = {
+        running: true,
+        dist: 0,
+        speed: 22,       // km/h
+        carX: -0.52,     // -1 = far left edge, -0.5 = center of LEFT lane (GOOD!), +0.5 = RIGHT lane (WRONG!)
+        steerVel: 0,
+        score: 100,
+        wiperFails: 0,
+        wrongLaneTimer: 0,
+        overspeedCooldown: 0,
+        signal: null,    // 'left' | 'right' | null
+        signalTimer: 0,
+        wiperAnim: 0,    // > 0 means wipers sweeping!
+        raining: false,
+        rainDrops: [],
+        oncomingCars: [
+          { z: 260, lane: 0.52, speed: 65, color: '#ef4444' },
+          { z: 620, lane: 0.52, speed: 70, color: '#3b82f6' }
+        ],
+        roundaboutCarT: 0,
+        bridgeCamperCleared: false,
+        bridgeWaitTimer: 0,
+        roadCurve: 0,
+        curveTarget: 0,
+        finishShown: false
+      };
+      document.getElementById('stageOverlay').classList.add('hidden');
+      document.getElementById('missionTitle').textContent = st.title;
+      document.getElementById('missionHint').textContent = st.hint;
+      document.getElementById('hudLimit').textContent = st.speedLimit;
+      renderStagePills();
+      updateDriveHUD();
+    }
+
+    function resetStage() { initStage(curStageIdx); }
+    function nextStage() { initStage((curStageIdx + 1) % STAGES.length); }
+
+    function renderStagePills() {
+      const box = document.getElementById('stagePills');
+      box.innerHTML = STAGES.map((s, i) => `
+        <button type="button" onclick="initStage(${i})"
+          class="pill-btn ${i === curStageIdx ? 'active' : ''}">${s.short}</button>
+      `).join('');
+    }
+
+    function setSignal(dir) {
+      if (activeMode !== 'drive' || !sim.running) return;
+      sim.signal = (sim.signal === dir) ? null : dir;
+      sim.signalTimer = 4.5;
+      sfxTick();
+      updateDriveHUD();
+      checkSignalEvents(dir);
+    }
+
+    function triggerWiper() {
+      if (activeMode !== 'drive' || !sim.running) return;
+      sim.wiperAnim = 1.0;
+      sfxWiper();
+      const st = STAGES[curStageIdx];
+      const rainEv = st.events.find(e => e.type === 'rain_wiper' && !e.done && Math.abs(sim.dist - e.dist) < 150);
+      if (sim.raining || rainEv) {
+        if (rainEv) {
+          rainEv.done = true;
+          sim.raining = false;
+          sim.score = Math.min(100, sim.score + 5);
+          sfxGood();
+          showToast('✅ 真的下雨開雨刷！反應超準！', 'good');
+        } else {
+          showToast('🌧️ 雨刷清除雨滴完成', 'good');
+        }
+      } else {
+        sim.wiperFails++;
+        sim.score = Math.max(0, sim.score - 5);
+        sfxWarn();
+        showToast('😂 大晴天開雨刷啦！右駕方向燈在右邊！(-5)', 'warn');
+      }
+      updateDriveHUD();
+    }
+
+    function checkSignalEvents(dir) {
+      const st = STAGES[curStageIdx];
+      st.events.forEach(ev => {
+        if (ev.type === 'signal' && !ev.done && sim.dist >= ev.dist - 90 && sim.dist <= ev.dist + 130) {
+          if (ev.dir === dir) {
+            ev.done = true;
+            sfxGood();
+            showToast(`✅ 右撥桿打${dir === 'left' ? '左' : '右'}方向燈成功！`, 'good');
+          } else {
+            sim.score = Math.max(0, sim.score - 5);
+            sfxWarn();
+            showToast(`⚠️ 方向打反囉！這次要打「${ev.dir === 'left' ? '左燈（上推）' : '右燈（下壓）'}」`, 'warn');
+          }
+        }
+      });
+    }
+
+    function updateDriveHUD() {
+      const st = STAGES[curStageIdx];
+      document.getElementById('hudScore').textContent = Math.round(sim.score);
+      document.getElementById('hudWiperFails').textContent = sim.wiperFails;
+      document.getElementById('hudSpeed').textContent = Math.round(sim.speed);
+      const pct = Math.min(100, Math.round((sim.dist / st.targetDist) * 100));
+      document.getElementById('missionProgress').textContent = pct + '%';
+
+      const laneEl = document.getElementById('hudLaneStatus');
+      if (sim.carX <= -0.06 && sim.carX >= -0.96) {
+        laneEl.textContent = '靠左車道 ✅';
+        laneEl.style.color = 'var(--success)';
+      } else if (sim.carX > -0.06) {
+        laneEl.textContent = '⚠️ 逆向靠右危險！';
+        laneEl.style.color = 'var(--error)';
+      } else {
+        laneEl.textContent = '⚠️ 偏出左路肩！';
+        laneEl.style.color = 'var(--warning)';
+      }
+
+      const lEl = document.getElementById('dashSigL');
+      const rEl = document.getElementById('dashSigR');
+      const wEl = document.getElementById('dashWiper');
+      lEl.className = 'dash-chip ' + (sim.signal === 'left' ? 'sig-on blink-signal' : 'dim');
+      rEl.className = 'dash-chip ' + (sim.signal === 'right' ? 'sig-on blink-signal' : 'dim');
+      wEl.className = 'dash-chip ' + (sim.wiperAnim > 0 ? 'wiper-on' : 'dim');
+    }
+
+    function finishStage(passed, customMsg) {
+      sim.running = false;
+      sim.finishShown = true;
+      const overlay = document.getElementById('stageOverlay');
+      overlay.classList.remove('hidden');
+      document.getElementById('overlayIcon').textContent = passed ? '🏆' : '💥';
+      document.getElementById('overlayTitle').textContent = passed ? `${STAGES[curStageIdx].short} 通關！` : '差一點！再試一次';
+      document.getElementById('overlayDesc').textContent = customMsg;
+      document.getElementById('overlayStats').innerHTML = `
+        <span class="stat-pill">得分：${Math.round(sim.score)}</span>
+        <span class="stat-pill">誤刷雨刷：${sim.wiperFails} 次</span>
+      `;
+      document.getElementById('overlayNextBtn').style.display = passed ? 'inline-block' : 'none';
+      if (passed) sfxWin(); else sfxWarn();
+    }
+
+    function resizeDriveCanvas() {
+      driveCanvas = document.getElementById('driveCanvas');
+      if (!driveCanvas) return;
+      const rect = driveCanvas.getBoundingClientRect();
+      const ch = Math.max(220, Math.round(rect.height || 260));
+      const dpr = window.devicePixelRatio || 1;
+      driveCanvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      driveCanvas.height = Math.floor(ch * dpr);
+      dctx = driveCanvas.getContext('2d');
+      dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function stepDrive(dt) {
+      if (!sim.running) return;
+      const st = STAGES[curStageIdx];
+
+      // Acceleration / Braking
+      const maxSpd = st.speedLimit + 28;
+      if (keys.gas) sim.speed = Math.min(maxSpd, sim.speed + 42 * dt);
+      else if (keys.brake) sim.speed = Math.max(0, sim.speed - 75 * dt);
+      else {
+        // Gentle cruise drag toward comfortable minimum unless stopped
+        if (sim.speed > 18) sim.speed = Math.max(18, sim.speed - 8 * dt);
+      }
+
+      // Road curve gentle drift
+      if (Math.sin(sim.dist * 0.008) > 0.35) sim.curveTarget = 0.28;
+      else if (Math.sin(sim.dist * 0.008) < -0.35) sim.curveTarget = -0.28;
+      else sim.curveTarget = 0;
+      sim.roadCurve += (sim.curveTarget - sim.roadCurve) * dt * 1.4;
+
+      // Steering (carX: -0.52 = left lane center, +0.52 = right lane center)
+      const steerInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      const speedFactor = Math.min(1, sim.speed / 28);
+      // Slight gentle curve pull so driver actively keeps left
+      const curvePull = -sim.roadCurve * 0.14 * speedFactor;
+      sim.carX += (steerInput * 1.25 * Math.max(0.25, speedFactor) + curvePull) * dt;
+      sim.carX = Math.max(-1.12, Math.min(1.05, sim.carX));
+
+      // Advance distance (scale nicely for gameplay feel)
+      const mps = sim.speed * 0.45;
+      sim.dist += mps * dt;
+
+      // Signal timer & blinking
+      if (sim.signal) {
+        sim.signalTimer -= dt;
+        signalBlinkTimer += dt;
+        if (signalBlinkTimer > 0.55) { signalBlinkTimer = 0; sfxTick(); }
+        if (sim.signalTimer <= 0) sim.signal = null;
+      }
+
+      // Wiper animation decay
+      if (sim.wiperAnim > 0) sim.wiperAnim = Math.max(0, sim.wiperAnim - dt * 1.15);
+
+      // Wrong lane penalty check (unless on single-lane bridge center!)
+      const onBridge = st.bridgeAt && Math.abs(sim.dist - st.bridgeAt) < 65;
+      if (!onBridge && sim.carX > -0.02 && sim.speed > 5) {
+        sim.wrongLaneTimer += dt;
+        if (sim.wrongLaneTimer > 0.45) {
+          sim.score = Math.max(0, sim.score - 6);
+          sim.wrongLaneTimer = 0;
+          sfxWarn();
+          showToast('🚨 逆向了！紐西蘭要「靠左行駛 Keep Left」！', 'bad');
+        }
+      } else {
+        sim.wrongLaneTimer = 0;
+      }
+
+      // Speed camera check
+      if (sim.overspeedCooldown > 0) sim.overspeedCooldown -= dt;
+      if (sim.speed > st.speedLimit + 9 && sim.overspeedCooldown <= 0) {
+        sim.overspeedCooldown = 2.6;
+        sim.score = Math.max(0, sim.score - 8);
+        sfxWarn();
+        showToast(`📸 超速警示！速限 ${st.speedLimit} km/h，隱藏測速罰單貴！(-8)`, 'bad');
+      }
+
+      // Stage events
+      st.events.forEach(ev => {
+        if (!ev.prompted && sim.dist >= ev.dist - 90) {
+          ev.prompted = true;
+          showToast(ev.label, 'info');
+          if (ev.type === 'rain_wiper') {
+            sim.raining = true;
+          }
+        }
+        if (ev.type === 'roundabout_yield' && !ev.done && sim.dist >= ev.dist && sim.dist <= ev.dist + 95) {
+          if (sim.speed <= 26) {
+            ev.done = true;
+            sfxGood();
+            showToast('✅ 圓環入口減速禮讓右側來車！順時針通過！', 'good');
+          }
+        }
+        if (ev.type === 'keep_left_speed' && !ev.done && sim.dist >= ev.dist && sim.dist <= ev.dist + 120) {
+          if (sim.carX <= -0.1 && sim.speed >= 60 && sim.speed <= 105) {
+            ev.done = true;
+            sfxGood();
+            showToast('✅ 完美靠左巡航！讓右側超車道暢通！', 'good');
+          }
+        }
+        if (ev.type === 'bridge_yield' && !ev.done) {
+          if (sim.dist >= st.bridgeAt - 95 && sim.dist <= st.bridgeAt - 15) {
+            if (sim.speed <= 12) {
+              sim.bridgeWaitTimer += dt;
+              if (sim.bridgeWaitTimer >= 1.1) {
+                ev.done = true;
+                sim.bridgeCamperCleared = true;
+                sfxGood();
+                showToast('✅ 禮讓對向露營車完成！現在可安心通過單線橋！', 'good');
+              }
+            }
+          } else if (sim.dist > st.bridgeAt - 10 && !sim.bridgeCamperCleared) {
+            finishStage(false, '🔴 看到「小紅箭頭」單線橋必須在橋頭減速煞停，禮讓對向露營車先過！再試一次！');
+            return;
+          }
+        }
+      });
+
+      // Oncoming traffic collision check
+      if (st.hasOncoming) {
+        sim.oncomingCars.forEach(c => {
+          c.z -= (mps + c.speed * 0.42) * dt;
+          if (c.z < 18 && c.z > -12) {
+            if (!onBridge && Math.abs(sim.carX - c.lane) < 0.36) {
+              finishStage(false, '💥 你開到右側對向車道與來車會車了！記住坐右邊時「身體貼近中線、車身吃左側」！');
+              return;
+            }
+          }
+          if (c.z < -30) {
+            c.z = 360 + Math.random() * 220;
+          }
+        });
+      }
+
+      sim.roundaboutCarT += dt;
+
+      // Stage finish check
+      if (sim.dist >= st.targetDist && !sim.finishShown) {
+        const missed = st.events.filter(e => !e.done).length;
+        const msg = missed === 0
+          ? `太穩了！本路段所有靠左與撥桿任務全數達成！準備前進下一站！`
+          : `安全抵達本段終點（有 ${missed} 項提示未即時操作，可再練一輪讓肌肉記憶更牢！）。`;
+        finishStage(true, msg);
+      }
+
+      updateDriveHUD();
+    }
+
+    function drawDrive() {
+      if (!dctx || !driveCanvas) return;
+      const w = driveCanvas.clientWidth;
+      const h = Math.max(220, driveCanvas.clientHeight || 260);
+      const T = getThemeColors();
+      const st = STAGES[curStageIdx];
+      const horizonY = h * 0.43;
+
+      // Sky
+      const skyGrad = dctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, T.skyTop);
+      skyGrad.addColorStop(1, T.skyBot);
+      dctx.fillStyle = skyGrad;
+      dctx.fillRect(0, 0, w, horizonY);
+
+      // Southern Alps Mountains
+      const mShift = -sim.roadCurve * 35;
+      dctx.fillStyle = T.isLight ? '#7E9EB3' : '#1E3A52';
+      dctx.beginPath();
+      dctx.moveTo(0, horizonY);
+      dctx.lineTo(w * 0.14 + mShift, horizonY - 48);
+      dctx.lineTo(w * 0.28 + mShift, horizonY - 18);
+      dctx.lineTo(w * 0.48 + mShift, horizonY - 68);
+      dctx.lineTo(w * 0.66 + mShift, horizonY - 22);
+      dctx.lineTo(w * 0.85 + mShift, horizonY - 54);
+      dctx.lineTo(w, horizonY - 14);
+      dctx.lineTo(w, horizonY);
+      dctx.closePath();
+      dctx.fill();
+
+      // Snow caps
+      dctx.fillStyle = 'rgba(255,255,255,0.82)';
+      dctx.beginPath();
+      dctx.moveTo(w * 0.48 + mShift, horizonY - 68);
+      dctx.lineTo(w * 0.43 + mShift, horizonY - 48);
+      dctx.lineTo(w * 0.48 + mShift, horizonY - 52);
+      dctx.lineTo(w * 0.53 + mShift, horizonY - 46);
+      dctx.closePath();
+      dctx.fill();
+
+      // Ground strips (moving perspective bands)
+      const bands = 22;
+      for (let i = 0; i < bands; i++) {
+        const t1 = i / bands;
+        const t2 = (i + 1) / bands;
+        const y1 = horizonY + Math.pow(t1, 1.85) * (h - horizonY);
+        const y2 = horizonY + Math.pow(t2, 1.85) * (h - horizonY);
+        const stripePhase = Math.floor((sim.dist * 0.12) + (1 / (t1 + 0.08))) % 2;
+        dctx.fillStyle = stripePhase === 0 ? T.grassA : T.grassB;
+        dctx.fillRect(0, y1, w, y2 - y1 + 1);
+      }
+
+      // Perspective road projection helper
+      // Note: RHD seat offset shifts road slightly left relative to driver's eye!
+      const rhdEyeShift = 0.11;
+      function projectRoad(zNorm, lanePos) {
+        // zNorm: 0 at horizon, 1 at bottom
+        const y = horizonY + Math.pow(zNorm, 1.8) * (h - horizonY);
+        const roadHalfW = (0.045 + 0.54 * Math.pow(zNorm, 1.45)) * w;
+        const curveX = sim.roadCurve * Math.pow(1 - zNorm, 2) * w * 0.28;
+        const centerX = w * 0.5 + curveX - (sim.carX + rhdEyeShift) * roadHalfW * 0.85;
+        return { x: centerX + lanePos * roadHalfW, y, halfW: roadHalfW };
+      }
+
+      // Draw Road Asphalt
+      const isBridgeNear = st.bridgeAt && (st.bridgeAt - sim.dist) < 220 && (st.bridgeAt - sim.dist) > -70;
+      const roadSteps = 26;
+      for (let i = 0; i < roadSteps; i++) {
+        const z1 = i / roadSteps;
+        const z2 = (i + 1) / roadSteps;
+        const p1L = projectRoad(z1, -1);
+        const p1R = projectRoad(z1, 1);
+        const p2L = projectRoad(z2, -1);
+        const p2R = projectRoad(z2, 1);
+
+        dctx.fillStyle = T.road;
+        dctx.beginPath();
+        dctx.moveTo(p1L.x, p1L.y);
+        dctx.lineTo(p1R.x, p1R.y);
+        dctx.lineTo(p2R.x, p2R.y);
+        dctx.lineTo(p2L.x, p2L.y);
+        dctx.closePath();
+        dctx.fill();
+
+        // White outer edges
+        dctx.strokeStyle = T.roadEdge;
+        dctx.lineWidth = Math.max(1, z2 * 3.5);
+        dctx.beginPath();
+        dctx.moveTo(p1L.x, p1L.y); dctx.lineTo(p2L.x, p2L.y);
+        dctx.moveTo(p1R.x, p1R.y); dctx.lineTo(p2R.x, p2R.y);
+        dctx.stroke();
+
+        // Center dashed line
+        const dashOn = Math.floor((sim.dist * 0.16) + (3.2 / (z1 + 0.12))) % 2 === 0;
+        if (dashOn) {
+          const c1 = projectRoad(z1, 0);
+          const c2 = projectRoad(z2, 0);
+          dctx.strokeStyle = T.dash;
+          dctx.lineWidth = Math.max(1.2, z2 * 4);
+          dctx.beginPath();
+          dctx.moveTo(c1.x, c1.y);
+          dctx.lineTo(c2.x, c2.y);
+          dctx.stroke();
+        }
+      }
+
+      // "KEEP LEFT ⬅️" Painted Arrow on Left Lane
+      const paintZ = 0.68;
+      const pl = projectRoad(paintZ, -0.5);
+      dctx.fillStyle = 'rgba(255,255,255,0.45)';
+      dctx.font = 'bold 12px sans-serif';
+      dctx.textAlign = 'center';
+      dctx.fillText('KEEP LEFT', pl.x, pl.y);
+
+      // Draw Roundabout Visual if approaching Stage 2
+      if (st.roundaboutAt) {
+        const dz = st.roundaboutAt - sim.dist;
+        if (dz > -40 && dz < 260) {
+          const zn = Math.max(0.05, Math.min(0.95, 1 - dz / 260));
+          const rc = projectRoad(zn, 0);
+          const rad = rc.halfW * 0.45;
+          dctx.fillStyle = '#4E8C57';
+          dctx.beginPath();
+          dctx.ellipse(rc.x, rc.y, rad, rad * 0.32, 0, 0, Math.PI * 2);
+          dctx.fill();
+          dctx.strokeStyle = '#FFFFFF';
+          dctx.lineWidth = 2;
+          dctx.stroke();
+          // Clockwise yield car coming from right
+          const ang = (sim.roundaboutCarT * 1.4) % (Math.PI * 2);
+          const cx = rc.x + Math.cos(ang) * rad * 1.35;
+          const cy = rc.y + Math.sin(ang) * rad * 0.42;
+          dctx.fillStyle = '#FB8500';
+          dctx.fillRect(cx - 10 * zn, cy - 8 * zn, 20 * zn, 11 * zn);
+          // Sign
+          const signP = projectRoad(zn, -1.25);
+          dctx.fillStyle = '#DC2626';
+          dctx.beginPath();
+          dctx.moveTo(signP.x, signP.y - 26);
+          dctx.lineTo(signP.x - 14, signP.y - 46);
+          dctx.lineTo(signP.x + 14, signP.y - 46);
+          dctx.closePath();
+          dctx.fill();
+          dctx.fillStyle = '#FFFFFF';
+          dctx.font = 'bold 12px sans-serif';
+          dctx.fillText('讓右', signP.x, signP.y - 50);
+        }
+      }
+
+      // Draw One Lane Bridge Visual (Stage 4)
+      if (isBridgeNear) {
+        const dz = st.bridgeAt - sim.dist;
+        const zn = Math.max(0.08, Math.min(0.95, 1 - dz / 220));
+        const bL = projectRoad(zn, -0.72);
+        const bR = projectRoad(zn, 0.72);
+        // Bridge railings
+        dctx.strokeStyle = '#E2E8F0';
+        dctx.lineWidth = 4;
+        dctx.beginPath();
+        dctx.moveTo(bL.x, bL.y); dctx.lineTo(bL.x, bL.y - 28 * zn);
+        dctx.moveTo(bR.x, bR.y); dctx.lineTo(bR.x, bR.y - 28 * zn);
+        dctx.stroke();
+
+        // Red-small-arrow Give Way Sign on left
+        const sp = projectRoad(zn, -1.2);
+        dctx.fillStyle = '#FFFFFF';
+        dctx.strokeStyle = '#DC2626';
+        dctx.lineWidth = 3;
+        dctx.beginPath();
+        dctx.arc(sp.x, sp.y - 34, 16, 0, Math.PI * 2);
+        dctx.fill(); dctx.stroke();
+        dctx.fillStyle = '#DC2626';
+        dctx.font = 'bold 12px sans-serif';
+        dctx.fillText('↑↓', sp.x, sp.y - 30);
+
+        // Oncoming Campervan on bridge until cleared
+        if (!sim.bridgeCamperCleared) {
+          const cp = projectRoad(Math.min(0.85, zn + 0.08), 0);
+          const cw = 54 * zn;
+          const ch = 36 * zn;
+          dctx.fillStyle = '#F8FAFC';
+          dctx.fillRect(cp.x - cw / 2, cp.y - ch, cw, ch);
+          dctx.fillStyle = '#219EBC';
+          dctx.fillRect(cp.x - cw / 2, cp.y - ch * 0.45, cw, ch * 0.25);
+          dctx.fillStyle = '#0F172A';
+          dctx.fillRect(cp.x - cw * 0.36, cp.y - ch * 0.84, cw * 0.72, ch * 0.34);
+        }
+      }
+
+      // Draw Oncoming Cars (on the RIGHT lane!)
+      if (st.hasOncoming) {
+        sim.oncomingCars.forEach(c => {
+          if (c.z > 6 && c.z < 340) {
+            const zn = Math.max(0.03, 1 - c.z / 340);
+            const p = projectRoad(zn, c.lane);
+            const cw = 48 * zn;
+            const ch = 30 * zn;
+            // Car body
+            dctx.fillStyle = c.color;
+            fillRR(dctx, p.x - cw / 2, p.y - ch, cw, ch, 4 * zn);
+            // Windshield
+            dctx.fillStyle = '#CBD5E1';
+            dctx.fillRect(p.x - cw * 0.36, p.y - ch * 0.85, cw * 0.72, ch * 0.35);
+            // Headlights
+            dctx.fillStyle = '#FEF08A';
+            dctx.fillRect(p.x - cw * 0.42, p.y - ch * 0.34, cw * 0.18, ch * 0.14);
+            dctx.fillRect(p.x + cw * 0.24, p.y - ch * 0.34, cw * 0.18, ch * 0.14);
+          }
+        });
+      }
+
+      // Draw Cute Roadside Sheep (Stages 3–5)
+      if (st.hasSheep) {
+        const sheepZ = 1 - (((sim.dist * 1.1) % 240) / 240);
+        if (sheepZ > 0.12 && sheepZ < 0.85) {
+          const sp = projectRoad(sheepZ, -1.45);
+          dctx.fillStyle = '#FFFFFF';
+          dctx.beginPath();
+          dctx.ellipse(sp.x, sp.y - 8 * sheepZ, 12 * sheepZ, 8 * sheepZ, 0, 0, Math.PI * 2);
+          dctx.fill();
+          dctx.fillStyle = '#1E293B';
+          dctx.beginPath();
+          dctx.arc(sp.x + 10 * sheepZ, sp.y - 10 * sheepZ, 4 * sheepZ, 0, Math.PI * 2);
+          dctx.fill();
+        }
+      }
+
+      // Rain effect (Stage 5)
+      if (sim.raining) {
+        dctx.strokeStyle = 'rgba(203, 232, 246, 0.75)';
+        dctx.lineWidth = 1.6;
+        for (let i = 0; i < 36; i++) {
+          const rx = ((i * 73 + sim.dist * 9) % w);
+          const ry = ((i * 47 + performance.now() * 0.4) % (h - 55));
+          dctx.beginPath();
+          dctx.moveTo(rx, ry);
+          dctx.lineTo(rx - 6, ry + 16);
+          dctx.stroke();
+        }
+      }
+
+      // Windshield Wiper Sweep Animation!
+      if (sim.wiperAnim > 0) {
+        const sweep = Math.sin(sim.wiperAnim * Math.PI * 2);
+        const angle = -Math.PI * 0.5 + sweep * 1.05;
+        const baseY = h - 46;
+        [w * 0.34, w * 0.72].forEach(bx => {
+          dctx.strokeStyle = '#0F172A';
+          dctx.lineWidth = 5;
+          dctx.lineCap = 'round';
+          dctx.beginPath();
+          dctx.moveTo(bx, baseY);
+          dctx.lineTo(bx + Math.cos(angle) * 145, baseY + Math.sin(angle) * 145);
+          dctx.stroke();
+        });
+      }
+
+      // RHD Toyota Corolla Hybrid Hood & Dashboard Silhouette (Driver sits on RIGHT!)
+      // Hood extends toward left side of screen
+      dctx.fillStyle = T.isLight ? '#E2E8F0' : '#475569';
+      dctx.beginPath();
+      dctx.moveTo(w * 0.08, h - 42);
+      dctx.quadraticCurveTo(w * 0.36, h - 66, w * 0.78, h - 42);
+      dctx.lineTo(w, h - 42);
+      dctx.lineTo(0, h - 42);
+      dctx.closePath();
+      dctx.fill();
+
+      // Dashboard bar
+      dctx.fillStyle = '#0F172A';
+      dctx.fillRect(0, h - 46, w, 46);
+
+      // Steering wheel top arc on RIGHT side (RHD visual anchor!)
+      const wheelX = w * 0.68;
+      const wheelY = h + 14;
+      dctx.strokeStyle = '#334155';
+      dctx.lineWidth = 10;
+      dctx.beginPath();
+      dctx.arc(wheelX, wheelY, 54, Math.PI * 1.12, Math.PI * 1.88);
+      dctx.stroke();
+
+      // Left-side passenger dashboard label + RHD marker
+      dctx.fillStyle = '#94A3B8';
+      dctx.font = 'bold 12px sans-serif';
+      dctx.textAlign = 'left';
+      dctx.fillText('← 副駕側（靠路邊視野）', 14, h - 18);
+      dctx.textAlign = 'right';
+      dctx.fillStyle = '#FFB703';
+      dctx.fillText('駕駛座靠中線（右駕）→', w - 14, h - 18);
+    }
+
+    // Bind Hold Buttons for Steering & Pedals
+    function bindHold(btnId, keyName) {
+      const el = document.getElementById(btnId);
+      const down = (e) => {
+        e.preventDefault();
+        if (el.setPointerCapture && e.pointerId !== undefined) {
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        keys[keyName] = true;
+        el.classList.add('pressed');
+      };
+      const up = (e) => {
+        if (e) e.preventDefault();
+        keys[keyName] = false;
+        el.classList.remove('pressed');
+      };
+      el.addEventListener('pointerdown', down);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+      el.addEventListener('lostpointercapture', up);
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+    bindHold('btnSteerL', 'left');
+    bindHold('btnSteerR', 'right');
+    bindHold('btnGas', 'gas');
+    bindHold('btnBrake', 'brake');
+
+    // Keyboard bindings for Mode 1 & Mode 3
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (activeMode === 'drive') {
+        if (k === 'a' || e.key === 'ArrowLeft') keys.left = true;
+        if (k === 'd' || e.key === 'ArrowRight') keys.right = true;
+        if (k === 'w' || e.key === 'ArrowUp') keys.gas = true;
+        if (k === 's' || e.key === 'ArrowDown') keys.brake = true;
+        if (k === 'i') setSignal('left');
+        if (k === 'o') setSignal('right');
+        if (k === 'q') triggerWiper();
+      } else if (activeMode === 'reflex' && rfRunning) {
+        if (k === 'q') answerReflex('wiper');
+        if (k === 'i') answerReflex('left');
+        if (k === 'o') answerReflex('right');
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'a' || e.key === 'ArrowLeft') keys.left = false;
+      if (k === 'd' || e.key === 'ArrowRight') keys.right = false;
+      if (k === 'w' || e.key === 'ArrowUp') keys.gas = false;
+      if (k === 's' || e.key === 'ArrowDown') keys.brake = false;
+    });
+
+    // =========================================================================
+    // MODE 2: TOP-DOWN INTERSECTION TRAJECTORY & GIVE-WAY LAB (8 SCENARIOS)
+    // =========================================================================
+    const INTER_SCENARIOS = [
+      {
+        tag: '魔鬼關 1｜左轉車道',
+        title: '十字路口左轉：應該切進哪一條車道？',
+        desc: '你從下方靠左車道行駛，準備在十字路口「左轉」進入左側橫向道路。哪條路線正確？',
+        type: 'left_turn',
+        choices: [
+          { label: 'A. 小弧度緊貼左側轉入「近端左側車道」（綠線）', ok: true, path: 'A' },
+          { label: 'B. 照台灣習慣轉進「遠端右側車道」（紅線）', ok: false, path: 'B' }
+        ],
+        explain: '紐西蘭靠左行駛！左轉跟台灣右轉一樣是「貼邊小轉彎」，務必緊貼左手邊切進近端左側車道，否則一轉過去就會直接逆向迎面撞車！'
+      },
+      {
+        tag: '魔鬼關 2｜逆向重災區',
+        title: '十字路口右轉：台灣人最容易逆向的瞬間！',
+        desc: '你從下方靠左車道出發，準備「右轉」進入右側橫向道路，該走哪條軌跡？',
+        type: 'right_turn',
+        choices: [
+          { label: 'A. 開進路口中央，大弧度切進右側道路的「遠端左側車道」（綠線）', ok: true, path: 'A' },
+          { label: 'B. 貼近轉角直接切進右側道路的「近端右側車道」（紅線）', ok: false, path: 'B' }
+        ],
+        explain: '這就是台灣人在紐西蘭最常開逆向的殺手級場景！右轉時一定要默念「大轉彎、吃左邊」——越過對向車道後，切入橫向道路的左側（上方）車道！'
+      },
+      {
+        tag: '圓環 1｜路權判斷',
+        title: '基督城機場圓環：哪邊來車最大？',
+        desc: '準備進入圓環直行，此時左方與右方（圓環內）都有車接近，你該怎麼做？',
+        type: 'roundabout_yield',
+        choices: [
+          { label: 'A. 永遠「禮讓右側來車」，等圓環右邊清空再順時針切入', ok: true, path: 'A' },
+          { label: 'B. 禮讓左側來車，先搶進圓環卡位', ok: false, path: 'B' }
+        ],
+        explain: '紐西蘭圓環一律「順時針」繞行，因此所有危險來車都從你的「右側」逼近！進圓環口訣：看右邊 → 讓右邊 → 順時針進 → 離開前打左燈！'
+      },
+      {
+        tag: '圓環 2｜出圓環方向燈',
+        title: '圓環直行離開前：要打方向燈嗎？',
+        desc: '你在圓環裡走第二個出口（直行），正經過第一個出口、準備駛出圓環時：',
+        type: 'roundabout_exit',
+        choices: [
+          { label: 'A. 進圓環不打燈，經過第一個出口後「打左方向燈（右撥桿上推）」再駛出', ok: true, path: 'A' },
+          { label: 'B. 因為是直行，全程完全不用打方向燈', ok: false, path: 'B' }
+        ],
+        explain: 'NZTA 規定：就算直行圓環，只要路況允許，在經過前一個出口後、離開圓環前都要打「左方向燈」，讓路口等待的車知道你要出去了！'
+      },
+      {
+        tag: '南島招牌｜單線橋',
+        title: '單線橋（One Lane Bridge）：小紅箭頭誰先過？',
+        desc: '開往庫克山／峽灣遇見單線橋，你這邊的標誌是「你的方向＝小紅箭頭，對向＝大白箭頭」：',
+        type: 'one_lane_bridge',
+        choices: [
+          { label: 'A. 橋頭白線前停車禮讓，等對向來車全數過橋再開', ok: true, path: 'A' },
+          { label: 'B. 紅色代表我方優先，加速衝過去', ok: false, path: 'B' }
+        ],
+        explain: '超好記口訣：「大白優先、小紅禮讓」！看到自己方向是小紅箭頭（圓牌紅框），乖乖在橋前讓對向過；就算是大白箭頭優先，若對向已經上橋也務必禮讓！'
+      },
+      {
+        tag: '進階路權｜NZ Give Way',
+        title: '無號誌路口：你右轉 vs 對向車左轉，誰先過？',
+        desc: '雙向主幹道無號誌路口，你打右燈準備右轉，對向來車打左燈準備左轉進入同一條支道：',
+        type: 'give_way_rule',
+        choices: [
+          { label: 'A. 我（右轉車）必須禮讓對向的左轉車先通過', ok: true, path: 'A' },
+          { label: 'B. 我先到路口就我先右轉切進去', ok: false, path: 'B' }
+        ],
+        explain: '紐西蘭 2012 年修法後與台灣一致：「所有右轉車，都要禮讓對向直行車＆對向左轉車」！記住左轉永遠大於對向右轉！'
+      },
+      {
+        tag: '公路禮儀｜Passing Lane',
+        title: 'SH1 出現超車道（Passing Lane）時要開哪一道？',
+        desc: '往奧瑪魯與但尼丁的 SH1 公路出現雙線 Passing Lane，你依速限 95 km/h 穩定行駛：',
+        type: 'passing_lane',
+        choices: [
+          { label: 'A. 保持在「左側車道」，把右側超車道空給後面快車超車', ok: true, path: 'A' },
+          { label: 'B. 切到右側車道開比較寬敞', ok: false, path: 'B' }
+        ],
+        explain: '紐西蘭「Keep Left Unless Passing」是最高公路禮儀！右側才是超車道；如果後面排了一串車（超過 3–4 台），遇到 Slow Vehicle Bay 也可以靠左讓大家過！'
+      },
+      {
+        tag: '實用彩蛋｜自助加油',
+        title: '南島無人自助加油站：第一次怎麼操作最穩？',
+        desc: '開著租來的右駕油電車進到南島無人自助加油站，螢幕問要選「Fill（加滿）」還是「固定金額」：',
+        type: 'fuel_bonus',
+        choices: [
+          { label: 'A. 確認 91 綠油槍，首次選「固定金額 NZD 80–120」避免高額預授權', ok: true, path: 'A' },
+          { label: 'B. 直接按 Fill 加滿最省事，而且不用記信用卡四位 PIN 碼', ok: false, path: 'B' }
+        ],
+        explain: '這是紐西蘭南島自駕最實用的黃金法則！自助加油機選 Fill 常預刷 NZD 150–250 鎖額度好幾天，首次選固定金額 NZD 80–120 最安全，且備妥兩張不同銀行卡＋四位數 PIN！'
+      }
+    ];
+
+    let curInterIdx = 0;
+    let interAnswered = {};
+    let interAnimChoice = null;
+    let interAnimT = 0;
+    let interCanvas, ictx;
+
+    function resizeInterCanvas() {
+      interCanvas = document.getElementById('interCanvas');
+      if (!interCanvas) return;
+      const rect = interCanvas.getBoundingClientRect();
+      const ch = Math.max(250, Math.round(rect.height || 280));
+      const dpr = window.devicePixelRatio || 1;
+      interCanvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      interCanvas.height = Math.floor(ch * dpr);
+      ictx = interCanvas.getContext('2d');
+      ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function renderInterUI() {
+      const sc = INTER_SCENARIOS[curInterIdx];
+      document.getElementById('interTag').textContent = sc.tag;
+      document.getElementById('interTitle').textContent = sc.title;
+      document.getElementById('interDesc').textContent = sc.desc;
+
+      const pills = document.getElementById('interPills');
+      pills.innerHTML = INTER_SCENARIOS.map((s, i) => {
+        const solved = interAnswered[i] === true;
+        const active = i === curInterIdx;
+        return `<button type="button" onclick="selectInter(${i})"
+          class="pill-btn ${active ? 'active' : solved ? 'solved' : ''}">${solved ? '✓ ' : ''}${i + 1}</button>`;
+      }).join('');
+
+      const solvedCount = Object.values(interAnswered).filter(Boolean).length;
+      document.getElementById('interScoreBadge').textContent = `已完成 ${solvedCount} / ${INTER_SCENARIOS.length}`;
+
+      const chBox = document.getElementById('interChoices');
+      chBox.innerHTML = sc.choices.map((c, idx) => `
+        <button type="button" onclick="pickInterChoice(${idx})" class="choice-btn">${c.label}</button>
+      `).join('');
+
+      const fb = document.getElementById('interFeedback');
+      fb.classList.add('hidden');
+      interAnimChoice = null;
+      interAnimT = 0;
+      drawInter();
+    }
+
+    function selectInter(idx) { curInterIdx = idx; renderInterUI(); }
+    function prevInter() { curInterIdx = (curInterIdx - 1 + INTER_SCENARIOS.length) % INTER_SCENARIOS.length; renderInterUI(); }
+    function nextInter() { curInterIdx = (curInterIdx + 1) % INTER_SCENARIOS.length; renderInterUI(); }
+
+    function pickInterChoice(choiceIdx) {
+      const sc = INTER_SCENARIOS[curInterIdx];
+      const ch = sc.choices[choiceIdx];
+      interAnimChoice = ch;
+      interAnimT = 0;
+
+      const fb = document.getElementById('interFeedback');
+      fb.classList.remove('hidden');
+      if (ch.ok) {
+        interAnswered[curInterIdx] = true;
+        sfxGood();
+        fb.style.borderColor = 'var(--success)';
+        fb.innerHTML = `<div class="fb-title good">✅ 正確！完美掌握紐西蘭路權！</div><div class="fb-body">${sc.explain}</div>`;
+      } else {
+        sfxWarn();
+        fb.style.borderColor = 'var(--error)';
+        fb.innerHTML = `<div class="fb-title bad">❌ 危險！這是台灣駕駛最容易中招的陷阱！</div><div class="fb-body">${sc.explain}</div>`;
+      }
+      const solvedCount = Object.values(interAnswered).filter(Boolean).length;
+      document.getElementById('interScoreBadge').textContent = `已完成 ${solvedCount} / ${INTER_SCENARIOS.length}`;
+    }
+
+    function drawInter() {
+      if (!ictx || !interCanvas) return;
+      const w = interCanvas.clientWidth;
+      const h = Math.max(250, interCanvas.clientHeight || 280);
+      const T = getThemeColors();
+      const sc = INTER_SCENARIOS[curInterIdx];
+      const cx = w / 2, cy = h / 2;
+
+      // Grass bg
+      ictx.fillStyle = T.grassA;
+      ictx.fillRect(0, 0, w, h);
+
+      const rw = 88; // road width (2 lanes of 44px)
+      ictx.fillStyle = T.road;
+
+      if (sc.type === 'roundabout_yield' || sc.type === 'roundabout_exit') {
+        // 4 arms + circle
+        ictx.fillRect(cx - rw / 2, 0, rw, h);
+        ictx.fillRect(0, cy - rw / 2, w, rw);
+        ictx.beginPath();
+        ictx.arc(cx, cy, 78, 0, Math.PI * 2);
+        ictx.fill();
+        // Inner grass island
+        ictx.fillStyle = T.grassB;
+        ictx.beginPath();
+        ictx.arc(cx, cy, 36, 0, Math.PI * 2);
+        ictx.fill();
+        ictx.strokeStyle = '#FFFFFF';
+        ictx.lineWidth = 2;
+        ictx.stroke();
+        // Clockwise arrow inside roundabout
+        ictx.fillStyle = '#FFFFFF';
+        ictx.font = 'bold 12px sans-serif';
+        ictx.textAlign = 'center';
+        ictx.fillText('順時針 ↻', cx, cy + 4);
+
+        // Animated orange car coming from RIGHT (clockwise!)
+        const ang = (performance.now() * 0.0014) % (Math.PI * 2);
+        const rx = cx + Math.cos(ang) * 56;
+        const ry = cy + Math.sin(ang) * 56;
+        ictx.fillStyle = '#FB8500';
+        ictx.beginPath(); ictx.arc(rx, ry, 9, 0, Math.PI * 2); ictx.fill();
+        ictx.fillStyle = '#FFFFFF';
+        ictx.font = 'bold 12px sans-serif';
+        ictx.fillText('右側來車', rx, ry - 14);
+
+        // Give Way white dashed entry line at bottom left lane
+        ictx.strokeStyle = '#FFFFFF';
+        ictx.lineWidth = 3;
+        ictx.setLineDash([5, 4]);
+        ictx.beginPath();
+        ictx.moveTo(cx - rw / 2, cy + 84);
+        ictx.lineTo(cx, cy + 84);
+        ictx.stroke();
+        ictx.setLineDash([]);
+
+        // Player car at bottom left lane -> clockwise around left arc!
+        let px = cx - 22, py = cy + 112;
+        let statusTag = '';
+        if (interAnimChoice) {
+          const t = Math.min(1, interAnimT);
+          if (sc.type === 'roundabout_yield') {
+            if (interAnimChoice.ok) {
+              // Wait at Give Way line (t < 0.45), then glide clockwise around left arc!
+              if (t < 0.45) {
+                px = cx - 22;
+                py = cy + 104;
+                statusTag = '先停讓右側 ✅';
+              } else {
+                const u = (t - 0.45) / 0.55;
+                const a = Math.PI * 0.62 + u * (Math.PI * 0.76);
+                px = cx + Math.cos(a) * 56;
+                py = cy + Math.sin(a) * 56;
+                statusTag = '清空順時針進 ✅';
+              }
+            } else {
+              // Wrong: charges into circle without yielding
+              const a = Math.PI * 0.58 + t * 0.5;
+              px = cx + Math.cos(a) * 56;
+              py = cy + Math.sin(a) * 56;
+              statusTag = '💥 未讓右！';
+            }
+          } else {
+            // roundabout_exit: clockwise loop exiting north, blinking left signal past 9-o'clock
+            if (t < 0.75) {
+              const u = t / 0.75;
+              const a = Math.PI * 0.62 + u * (Math.PI * 0.76);
+              px = cx + Math.cos(a) * 56;
+              py = cy + Math.sin(a) * 56;
+              if (u > 0.45) statusTag = interAnimChoice.ok ? '◀ 打左燈準備出！' : '未打燈！';
+            } else {
+              const u = (t - 0.75) / 0.25;
+              px = cx - 22;
+              py = (cy - 54) - u * 54;
+              statusTag = interAnimChoice.ok ? '◀ 左燈駛出 ✅' : '❌ 漏打左燈';
+            }
+          }
+        }
+        ictx.fillStyle = '#219EBC';
+        ictx.fillRect(px - 10, py - 15, 20, 30);
+        ictx.fillStyle = '#FFFFFF';
+        ictx.fillText('你', px, py + 4);
+        if (statusTag) {
+          ictx.fillStyle = interAnimChoice && interAnimChoice.ok ? '#4ADE80' : '#F87171';
+          ictx.font = 'bold 12px sans-serif';
+          ictx.fillText(statusTag, px - 42, py - 20);
+        }
+      } else if (sc.type === 'one_lane_bridge') {
+        // River
+        ictx.fillStyle = '#219EBC';
+        ictx.fillRect(0, cy - 36, w, 72);
+        // Wide approaches
+        ictx.fillStyle = T.road;
+        ictx.fillRect(cx - rw / 2, 0, rw, cy - 42);
+        ictx.fillRect(cx - rw / 2, cy + 42, rw, h - (cy + 42));
+        // Narrow 1-lane bridge
+        ictx.fillRect(cx - 24, cy - 48, 48, 96);
+        ictx.strokeStyle = '#FFFFFF';
+        ictx.lineWidth = 3;
+        ictx.beginPath();
+        ictx.moveTo(cx - 24, cy - 48); ictx.lineTo(cx - 24, cy + 48);
+        ictx.moveTo(cx + 24, cy - 48); ictx.lineTo(cx + 24, cy + 48);
+        ictx.stroke();
+        // Give way sign badge
+        ictx.fillStyle = '#FFFFFF';
+        ictx.strokeStyle = '#DC2626';
+        ictx.lineWidth = 3;
+        ictx.beginPath(); ictx.arc(cx - 66, cy + 72, 20, 0, Math.PI * 2); ictx.fill(); ictx.stroke();
+        ictx.fillStyle = '#DC2626';
+        ictx.font = 'bold 12px sans-serif';
+        ictx.textAlign = 'center';
+        ictx.fillText('小紅讓', cx - 66, cy + 76);
+
+        // Oncoming truck
+        const ty = cy - 85 + ((performance.now() * 0.055) % 190);
+        ictx.fillStyle = '#F8FAFC';
+        ictx.fillRect(cx - 12, ty, 24, 38);
+        ictx.fillStyle = '#0F172A';
+        ictx.fillText('對向車', cx + 42, ty + 20);
+
+        // Player car
+        const py = (interAnimChoice && !interAnimChoice.ok) ? (cy + 100 - Math.min(1, interAnimT) * 90) : (cy + 98);
+        ictx.fillStyle = '#219EBC';
+        ictx.fillRect(cx - 32, py - 14, 20, 32);
+        ictx.fillStyle = '#FFFFFF';
+        ictx.fillText('你', cx - 22, py + 6);
+      } else if (sc.type === 'passing_lane') {
+        // 3 lanes: 2 left-side going up (left normal + middle passing), 1 right oncoming
+        ictx.fillRect(cx - 72, 0, 144, h);
+        ictx.strokeStyle = '#FBBF24'; ictx.lineWidth = 3;
+        ictx.beginPath(); ictx.moveTo(cx + 24, 0); ictx.lineTo(cx + 24, h); ictx.stroke();
+        ictx.strokeStyle = '#FFFFFF'; ictx.setLineDash([10, 10]); ictx.lineWidth = 2;
+        ictx.beginPath(); ictx.moveTo(cx - 24, 0); ictx.lineTo(cx - 24, h); ictx.stroke();
+        ictx.setLineDash([]);
+        ictx.fillStyle = '#FFFFFF'; ictx.font = 'bold 12px sans-serif'; ictx.textAlign = 'center';
+        ictx.fillText('慢車/一般', cx - 48, 26);
+        ictx.fillText('超車道', cx, 26);
+        ictx.fillText('對向↓', cx + 48, 26);
+
+        const targetX = interAnimChoice ? (interAnimChoice.ok ? cx - 48 : cx) : cx - 48;
+        ictx.fillStyle = '#219EBC';
+        ictx.fillRect(targetX - 10, cy + 40, 20, 34);
+        ictx.fillStyle = '#FFFFFF'; ictx.fillText('你', targetX, cy + 61);
+        // Fast car overtaking on right
+        const fy = h - ((performance.now() * 0.14) % (h + 60));
+        ictx.fillStyle = '#FB8500';
+        ictx.fillRect(cx - 10, fy, 20, 32);
+      } else if (sc.type === 'fuel_bonus') {
+        // Stylized NZ Petrol Station
+        ictx.fillStyle = T.card;
+        ictx.fillRect(0, 0, w, h);
+        // Green 91 pump
+        ictx.fillStyle = '#16A34A';
+        fillRR(ictx, cx - 105, cy - 75, 86, 145, 12);
+        ictx.fillStyle = '#FFFFFF';
+        ictx.font = 'bold 26px sans-serif'; ictx.textAlign = 'center';
+        ictx.fillText('91', cx - 62, cy - 22);
+        ictx.font = 'bold 12px sans-serif';
+        ictx.fillText('綠油槍', cx - 62, cy + 4);
+        ictx.fillText('一般汽油車', cx - 62, cy + 28);
+
+        // Payment terminal
+        ictx.fillStyle = '#1E293B';
+        fillRR(ictx, cx + 15, cy - 75, 115, 145, 12);
+        ictx.fillStyle = '#38BDF8';
+        ictx.fillRect(cx + 27, cy - 58, 91, 48);
+        ictx.fillStyle = '#0F172A';
+        ictx.font = 'bold 12px sans-serif';
+        ictx.fillText('NZD $100', cx + 72, cy - 36);
+        ictx.fillText('固定金額 ✅', cx + 72, cy - 18);
+        ictx.fillStyle = '#E2E8F0';
+        ictx.fillText('備 4 位 PIN 碼', cx + 72, cy + 26);
+        ictx.fillText('防 Fill 鎖額度', cx + 72, cy + 48);
+      } else {
+        // Standard Cross Intersection (left_turn, right_turn, give_way_rule)
+        ictx.fillRect(cx - rw / 2, 0, rw, h);
+        ictx.fillRect(0, cy - rw / 2, w, rw);
+
+        // Center dashed lines (NZ white center line)
+        ictx.strokeStyle = '#FFFFFF';
+        ictx.lineWidth = 2.5;
+        ictx.setLineDash([8, 8]);
+        ictx.beginPath();
+        ictx.moveTo(cx, 0); ictx.lineTo(cx, cy - rw / 2);
+        ictx.moveTo(cx, cy + rw / 2); ictx.lineTo(cx, h);
+        ictx.moveTo(0, cy); ictx.lineTo(cx - rw / 2, cy);
+        ictx.moveTo(cx + rw / 2, cy); ictx.lineTo(w, cy);
+        ictx.stroke();
+        ictx.setLineDash([]);
+
+        // Draw candidate trajectories A (Green/Correct) vs B (Red/Wrong)
+        if (sc.type === 'left_turn') {
+          // A: small arc into bottom-left lane (left lane going left = y > cy!)
+          ictx.strokeStyle = '#22C55E'; ictx.lineWidth = 4;
+          ictx.beginPath(); ictx.moveTo(cx - 22, cy + 100); ictx.quadraticCurveTo(cx - 22, cy + 22, cx - 120, cy + 22); ictx.stroke();
+          // B: wrong arc into top-left lane (y < cy)
+          ictx.strokeStyle = '#EF4444'; ictx.lineWidth = 3; ictx.setLineDash([6, 5]);
+          ictx.beginPath(); ictx.moveTo(cx - 22, cy + 100); ictx.quadraticCurveTo(cx - 22, cy - 22, cx - 120, cy - 22); ictx.stroke();
+          ictx.setLineDash([]);
+          ictx.fillStyle = '#FFFFFF'; ictx.font = 'bold 12px sans-serif'; ictx.textAlign = 'center';
+          ictx.fillText('A 正確(左道)', cx - 105, cy + 62);
+          ictx.fillText('B 逆向!', cx - 105, cy - 52);
+        } else if (sc.type === 'right_turn') {
+          // A: big arc into upper-right lane (left lane going right = y < cy!)
+          ictx.strokeStyle = '#22C55E'; ictx.lineWidth = 4;
+          ictx.beginPath(); ictx.moveTo(cx - 22, cy + 100); ictx.quadraticCurveTo(cx - 12, cy - 22, cx + 120, cy - 22); ictx.stroke();
+          // B: wrong short arc into lower-right lane (y > cy = oncoming!)
+          ictx.strokeStyle = '#EF4444'; ictx.lineWidth = 3; ictx.setLineDash([6, 5]);
+          ictx.beginPath(); ictx.moveTo(cx - 22, cy + 100); ictx.quadraticCurveTo(cx + 10, cy + 22, cx + 120, cy + 22); ictx.stroke();
+          ictx.setLineDash([]);
+          ictx.fillStyle = '#FFFFFF'; ictx.font = 'bold 12px sans-serif'; ictx.textAlign = 'center';
+          ictx.fillText('A 正確(遠端左道)', cx + 108, cy - 52);
+          ictx.fillText('B 逆向!', cx + 108, cy + 62);
+        } else if (sc.type === 'give_way_rule') {
+          // Oncoming car at top right lane turning left (into right road upper lane y < cy)
+          ictx.strokeStyle = '#FB8500'; ictx.lineWidth = 4;
+          ictx.beginPath(); ictx.moveTo(cx + 22, cy - 100); ictx.quadraticCurveTo(cx + 22, cy - 22, cx + 120, cy - 22); ictx.stroke();
+          ictx.fillStyle = '#FB8500'; ictx.fillRect(cx + 12, cy - 105, 20, 32);
+          ictx.fillStyle = '#FFFFFF'; ictx.font = 'bold 12px sans-serif'; ictx.textAlign = 'center';
+          ictx.fillText('對向左轉車(優先)', cx + 78, cy - 78);
+          // Player car turning right
+          ictx.strokeStyle = '#219EBC'; ictx.lineWidth = 3; ictx.setLineDash([6, 5]);
+          ictx.beginPath(); ictx.moveTo(cx - 22, cy + 100); ictx.quadraticCurveTo(cx - 12, cy - 22, cx + 110, cy - 22); ictx.stroke();
+          ictx.setLineDash([]);
+        }
+
+        // Player car animated along chosen path
+        let px = cx - 22, py = cy + 96;
+        if (interAnimChoice) {
+          const t = Math.min(1, interAnimT);
+          if (sc.type === 'left_turn') {
+            const ty = interAnimChoice.ok ? (cy + 22) : (cy - 22);
+            px = (1 - t) * (1 - t) * (cx - 22) + 2 * (1 - t) * t * (cx - 22) + t * t * (cx - 115);
+            py = (1 - t) * (1 - t) * (cy + 96) + 2 * (1 - t) * t * ty + t * t * ty;
+          } else if (sc.type === 'right_turn') {
+            const ty = interAnimChoice.ok ? (cy - 22) : (cy + 22);
+            px = (1 - t) * (1 - t) * (cx - 22) + 2 * (1 - t) * t * (cx - 5) + t * t * (cx + 115);
+            py = (1 - t) * (1 - t) * (cy + 96) + 2 * (1 - t) * t * ty + t * t * ty;
+          } else if (sc.type === 'give_way_rule') {
+            py = interAnimChoice.ok ? (cy + 96) : (cy + 96 - t * 95);
+          }
+        }
+        ictx.fillStyle = '#219EBC';
+        fillRR(ictx, px - 10, py - 15, 20, 30, 4);
+        ictx.fillStyle = '#FFFFFF'; ictx.font = 'bold 12px sans-serif'; ictx.textAlign = 'center';
+        ictx.fillText('你', px, py + 5);
+      }
+    }
+
+    // =========================================================================
+    // MODE 3: 30-SECOND RHD STALK REFLEX DRILL
+    // =========================================================================
+    const REFLEX_PROMPTS = [
+      { emoji: '⬅️', text: '前方路口「左轉」！', sub: '別碰左邊雨刷！', ans: 'left' },
+      { emoji: '➡️', text: '前方路口「右轉」！', sub: '右撥桿往哪推？', ans: 'right' },
+      { emoji: '🔄', text: '準備「離開圓環」！', sub: '出圓環必打哪邊燈？', ans: 'left' },
+      { emoji: '🌧️', text: '米佛峽灣突然下大雨！', sub: '快把雨刷打開！', ans: 'wiper' },
+      { emoji: '↗️', text: '切往右側超車道超車！', sub: '往右變換車道打燈！', ans: 'right' },
+      { emoji: '↖️', text: '超車完切回左側主車道！', sub: 'Keep Left 打燈！', ans: 'left' },
+      { emoji: '💦', text: '前車濺起泥水擋視線！', sub: '左撥桿雨刷快刷！', ans: 'wiper' },
+      { emoji: '🅿️', text: '靠左側路邊停看湖景！', sub: '靠左停車打哪邊燈？', ans: 'left' }
+    ];
+
+    let rfRunning = false;
+    let rfTimeLeft = 30;
+    let rfCombo = 0;
+    let rfScore = 0;
+    let rfDryWipe = 0;
+    let rfCurPrompt = null;
+    let rfTimerId = null;
+
+    function nextReflexPrompt() {
+      let pick = REFLEX_PROMPTS[Math.floor(Math.random() * REFLEX_PROMPTS.length)];
+      if (rfCurPrompt && pick.text === rfCurPrompt.text) {
+        pick = REFLEX_PROMPTS[(REFLEX_PROMPTS.indexOf(pick) + 1) % REFLEX_PROMPTS.length];
+      }
+      rfCurPrompt = pick;
+      document.getElementById('rfEmoji').textContent = pick.emoji;
+      document.getElementById('rfPrompt').textContent = pick.text;
+      document.getElementById('rfSub').textContent = pick.sub;
+    }
+
+    function startReflex() {
+      clearInterval(rfTimerId);
+      rfRunning = true;
+      rfTimeLeft = 30.0;
+      rfCombo = 0;
+      rfScore = 0;
+      rfDryWipe = 0;
+      updateReflexStats();
+      document.getElementById('reflexStartBtn').textContent = '↺ 重新開始';
+      nextReflexPrompt();
+
+      rfTimerId = setInterval(() => {
+        rfTimeLeft = Math.max(0, rfTimeLeft - 0.1);
+        document.getElementById('rfTime').textContent = rfTimeLeft.toFixed(1) + 's';
+        if (rfTimeLeft <= 0) {
+          clearInterval(rfTimerId);
+          rfRunning = false;
+          sfxWin();
+          const rank = rfDryWipe === 0 && rfScore >= 12
+            ? '🥝 紐西蘭老司機（零誤刷雨刷！）'
+            : rfDryWipe <= 2
+              ? '🐑 南島穩健駕駛（肌肉記憶已建立！）'
+              : '🌧️ 晴天雨刷大師（再練一輪就穩啦！）';
+          document.getElementById('rfEmoji').textContent = '🏁';
+          document.getElementById('rfPrompt').textContent = `挑戰結束！得分 ${rfScore}｜${rank}`;
+          document.getElementById('rfSub').textContent = `總計大晴天誤刷雨刷 ${rfDryWipe} 次，按「重新開始」再刷紀錄！`;
+        }
+      }, 100);
+    }
+
+    function answerReflex(ans) {
+      if (!rfRunning || !rfCurPrompt) return;
+      if (ans === rfCurPrompt.ans) {
+        rfScore++;
+        rfCombo++;
+        sfxGood();
+        nextReflexPrompt();
+      } else {
+        rfCombo = 0;
+        if (ans === 'wiper' && rfCurPrompt.ans !== 'wiper') {
+          rfDryWipe++;
+          sfxWiper();
+          document.getElementById('rfSub').textContent = '😂 抓到了！大晴天刷雨刷啦！方向燈在右撥桿！';
+        } else {
+          sfxWarn();
+          document.getElementById('rfSub').textContent = '⚠️ 方向相反囉！記得右撥桿：上推＝左燈、下壓＝右燈！';
+        }
+      }
+      updateReflexStats();
+    }
+
+    function updateReflexStats() {
+      document.getElementById('rfCombo').textContent = rfCombo;
+      document.getElementById('rfScore').textContent = rfScore;
+      document.getElementById('rfDryWipe').textContent = rfDryWipe;
+    }
+
+    // =========================================================================
+    // MAIN ANIMATION LOOP & INIT
+    // =========================================================================
+    function loop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min(0.05, (ts - lastTime) / 1000);
+      lastTime = ts;
+
+      if (activeMode === 'drive') {
+        stepDrive(dt);
+        drawDrive();
+      } else if (activeMode === 'inter') {
+        if (interAnimChoice && interAnimT < 1) interAnimT += dt * 1.1;
+        drawInter();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', () => {
+      if (activeMode === 'drive') resizeDriveCanvas();
+      if (activeMode === 'inter') { resizeInterCanvas(); drawInter(); }
+    });
+    window.addEventListener('themechange', () => {
+      if (activeMode === 'drive') drawDrive();
+      if (activeMode === 'inter') drawInter();
+    });
+
+    // Boot
+    initTheme();
+    switchMode('drive');
+    resizeDriveCanvas();
+    initStage(0);
+    renderInterUI();
+    requestAnimationFrame(loop);
+
+    // Register offline Service Worker (PWA)
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

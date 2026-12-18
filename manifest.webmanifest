@@ -1,0 +1,19 @@
+{
+  "name": "紐西蘭靠左行駛（右駕）實戰模擬器",
+  "short_name": "NZ 右駕模擬",
+  "description": "專為台灣自駕旅客設計的紐西蘭靠左行駛（右駕）互動練習器：實境駕駛、路口軌跡與撥桿反射快打。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F4F9FC",
+  "theme_color": "#219EBC",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
